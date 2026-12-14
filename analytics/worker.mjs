@@ -39,11 +39,13 @@ async function ingest(req,env){
   // Only Cloudflare's transient rate limiter sees this key. Never write it to the dataset.
   if(!(await env.RATE.limit({key:h.get('cf-connecting-ip')||'unknown'})).success)return empty(429)
   const [event,detail,a,b]=row
-  const {device,browser,os}=deviceInfo(h.get('user-agent')||'')
+  const agent=h.get('user-agent')||''
+  const check=h.get('x-interastra-check')==='1'||agent.endsWith(' InterastraQA/1')
+  const {device,browser,os}=deviceInfo(agent)
   const country=req.cf?.country||'XX',page=event==='page'
   env.EVENTS.writeDataPoint({
     indexes:[event],
-    blobs:[event,detail,device,h.get('x-interastra-check')==='1'?'check':'live',
+    blobs:[event,detail,device,check?'check':'live',
       page&&/^[A-Z]{2}$/.test(country)?country:'',page?a:'',page?browser:'',page?os:''],
     doubles:[typeof a==='number'?a:0,b||0,Number(event==='arrival'&&a==='first')]
   })
@@ -59,7 +61,11 @@ async function report(req,env){
     if(!ok)return empty(401)
   }catch{return empty(401)}
   try{
-    const start=new Date(Date.now()-29*86400000).toISOString().slice(0,10)+'T00:00:00Z'
+    // Exclude pre-launch diagnostics, including unload beacons that
+    // outlived the browser's original test request interception.
+    const windowStart=new Date(Date.now()-29*86400000).toISOString().slice(0,10)+'T00:00:00Z'
+    const launch='2026-12-14T08:15:20Z'
+    const start=mode==='live'&&windowStart<launch?launch:windowStart
     const {data}=await env.REPORTS.query({query:`SELECT toDate(timestamp) AS day, blob1 AS kind, blob2 AS detail, blob3 AS device, blob5 AS country, blob6 AS source, blob7 AS browser, blob8 AS os, count(*) AS n, sum(double1) AS ms, sum(double2) AS frames, sum(double3) AS firsts
       FROM events.analyticsEngine.interastra_events
       WHERE timestamp >= $start AND blob4 = $mode

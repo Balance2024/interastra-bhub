@@ -30,6 +30,10 @@ test('The collector stores coarse categories and keeps test traffic separate',as
   assert.equal((await worker.fetch(post(['usage','solar',10000,300]),bind(out))).status,204)
   assert.deepEqual(out[2].doubles,[10000,300,0])
   assert.deepEqual(out[2].blobs.slice(4),['','','',''])
+  await worker.fetch(post(['usage','solar',800,23],{'user-agent':'Browser InterastraQA/1'}),bind(out))
+  assert.equal(out[3].blobs[3],'check')
+  await worker.fetch(post(['arrival','Moon','first']),bind(out))
+  assert.deepEqual(out[4].doubles,[0,0,1])
 })
 test('Opt out, cross-site, malformed, oversized and throttled requests never write',async()=>{
   const out=[],env=bind(out)

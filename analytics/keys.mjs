@@ -1,9 +1,12 @@
 // Run outside the public build. Only the verification key belongs in a Worker.
 import {generateKeyPairSync, createPrivateKey, createPublicKey} from 'node:crypto'
-import {readFileSync,writeFileSync,existsSync,chmodSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {readFileSync,writeFileSync,existsSync,chmodSync,realpathSync} from 'node:fs'
+import {resolve,sep} from 'node:path'
+import {fileURLToPath} from 'node:url'
 if(!process.argv[2])throw Error('Pass a private directory outside this checkout')
-const folder=resolve(process.argv[2]), path=folder+'/dashboard.pem'
+const folder=realpathSync(resolve(process.argv[2])), path=folder+'/dashboard.pem'
+const repo=realpathSync(fileURLToPath(new URL('..',import.meta.url)))
+if(folder===repo||folder.startsWith(repo+sep))throw Error('The private directory must be outside this checkout')
 if(!existsSync(path)){
   const {privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'})
   writeFileSync(path,privateKey.export({type:'pkcs8',format:'pem'}),{flag:'wx',mode:0o600})

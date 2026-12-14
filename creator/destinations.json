@@ -1,0 +1,521 @@
+{
+  "trappist-1": {
+    "places": [
+      {
+        "id": "star",
+        "name": "TRAPPIST-1",
+        "type": "star",
+        "description": "An ultracool red dwarf with seven known planets."
+      },
+      {
+        "id": "b",
+        "name": "TRAPPIST-1 b",
+        "type": "rocky",
+        "description": "The innermost planet, shown here as dark rock."
+      },
+      {
+        "id": "c",
+        "name": "TRAPPIST-1 c",
+        "type": "rocky",
+        "description": "Look for pale rings of debris around the larger craters."
+      },
+      {
+        "id": "d",
+        "name": "TRAPPIST-1 d",
+        "type": "rocky",
+        "description": "Dry valleys cut through orange highlands."
+      },
+      {
+        "id": "e",
+        "name": "TRAPPIST-1 e",
+        "type": "rocky",
+        "description": "Green coastal plains border a dark ocean in this interpretation."
+      },
+      {
+        "id": "f",
+        "name": "TRAPPIST-1 f",
+        "type": "rocky",
+        "description": "Patches of dark rock show through the frost."
+      },
+      {
+        "id": "g",
+        "name": "TRAPPIST-1 g",
+        "type": "rocky",
+        "description": "Red fractures cross the pale ice."
+      },
+      {
+        "id": "h",
+        "name": "TRAPPIST-1 h",
+        "type": "rocky",
+        "description": "The smallest and outermost planet in the system."
+      }
+    ],
+    "target": "TRAPPIST-1 e",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 12,
+    "group": "showcase"
+  },
+  "iridal": {
+    "places": [
+      {
+        "id": "calyx",
+        "name": "Calyx",
+        "type": "black-hole",
+        "description": "Light from the far side of the disk bends over the shadow."
+      },
+      {
+        "id": "wick",
+        "name": "Wick",
+        "type": "star",
+        "description": "A hot blue star orbiting the black hole."
+      },
+      {
+        "id": "cullet",
+        "name": "Cullet",
+        "type": "rocky",
+        "description": "Orange lava pools stand out against grey rock."
+      },
+      {
+        "id": "smalt",
+        "name": "Smalt",
+        "type": "ice-giant",
+        "description": "Dark gaps separate the rings of this blue ice giant."
+      },
+      {
+        "id": "frit",
+        "name": "Frit",
+        "type": "moon",
+        "description": "Fractured ice and deep craters cover Smalt’s moon."
+      }
+    ],
+    "target": "Calyx",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 154.0,
+    "group": "showcase"
+  },
+  "glass-sea": {
+    "places": [
+      {
+        "id": "argent",
+        "name": "Argent",
+        "type": "star",
+        "description": "The smaller, hotter sun supplies most of the daylight on Opal."
+      },
+      {
+        "id": "copper",
+        "name": "Copper",
+        "type": "star",
+        "description": "The cooler sun looks larger from Opal."
+      },
+      {
+        "id": "opal",
+        "name": "Opal",
+        "type": "rocky",
+        "description": "Gaps in the clouds reveal red mountains and open water."
+      },
+      {
+        "id": "flint",
+        "name": "Flint",
+        "type": "moon",
+        "description": "A close, airless moon covered in overlapping craters."
+      },
+      {
+        "id": "cobalt",
+        "name": "Cobalt",
+        "type": "ice-giant",
+        "description": "Three dark gaps divide the pale rings of this blue ice giant."
+      }
+    ],
+    "target": "Flint",
+    "level": "low",
+    "startLevel": "low",
+    "seconds": 21.1,
+    "group": "showcase"
+  },
+  "pale-wake": {
+    "places": [
+      {
+        "id": "sivra",
+        "name": "Sivra",
+        "type": "rocky",
+        "description": "Dark fractures cross the ice above a rocky crust."
+      }
+    ],
+    "target": "Sivra",
+    "level": "low",
+    "startLevel": "high",
+    "seconds": 12,
+    "group": "showcase"
+  },
+  "salt-loom": {
+    "places": [
+      {
+        "id": "tavra",
+        "name": "Tavra",
+        "type": "star",
+        "description": "A small red dwarf at the centre of the system."
+      },
+      {
+        "id": "kett",
+        "name": "Kett",
+        "type": "rocky",
+        "description": "One side of this rocky planet always faces the star."
+      },
+      {
+        "id": "siro",
+        "name": "Siro",
+        "type": "rocky",
+        "description": "Salt from ancient seas mixes with red dust."
+      },
+      {
+        "id": "orison",
+        "name": "Orison",
+        "type": "gas-giant",
+        "description": "Wide rings surround a gas giant with dark bands."
+      },
+      {
+        "id": "nacre",
+        "name": "Nacre",
+        "type": "moon",
+        "description": "White mineral islands rise from turquoise water."
+      },
+      {
+        "id": "vey",
+        "name": "Vey",
+        "type": "rocky",
+        "description": "A cracked, pale crust covers the outermost planet."
+      }
+    ],
+    "target": "Orison",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 37.0,
+    "group": "collection"
+  },
+  "proxima-flint": {
+    "places": [
+      {
+        "id": "proxima",
+        "name": "Proxima Centauri",
+        "type": "star",
+        "description": "The simulator keeps this red dwarf’s light steady."
+      },
+      {
+        "id": "d",
+        "name": "Proxima Centauri d",
+        "type": "rocky",
+        "description": "A smaller inner planet shown with pale, rocky highlands."
+      },
+      {
+        "id": "b",
+        "name": "Proxima Centauri b",
+        "type": "rocky",
+        "description": "This version shows dry ground under red light."
+      }
+    ],
+    "target": "Proxima Centauri b",
+    "level": "low",
+    "startLevel": "standard",
+    "seconds": 12,
+    "group": "collection"
+  },
+  "still-measure": {
+    "places": [
+      {
+        "id": "aubade",
+        "name": "Aubade",
+        "type": "star",
+        "description": "A golden star lighting one planet and its moon."
+      },
+      {
+        "id": "lilt",
+        "name": "Lilt",
+        "type": "rocky",
+        "description": "Only the highest peaks rise above the ocean."
+      },
+      {
+        "id": "coda",
+        "name": "Coda",
+        "type": "moon",
+        "description": "Impacts expose pale rock beneath the dark surface."
+      }
+    ],
+    "target": "Coda",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 17.4,
+    "group": "collection"
+  },
+  "lacemakers": {
+    "places": [
+      {
+        "id": "serein",
+        "name": "Serein",
+        "type": "star",
+        "description": "A pale gold star at the centre of the system."
+      },
+      {
+        "id": "lacquer",
+        "name": "Lacquer",
+        "type": "rocky",
+        "description": "Red highlands cover this dry inner planet."
+      },
+      {
+        "id": "carmine",
+        "name": "Carmine",
+        "type": "gas-giant",
+        "description": "Seven gaps divide its golden rings."
+      },
+      {
+        "id": "cinder",
+        "name": "Cinder",
+        "type": "moon",
+        "description": "Hot basins glow on the night side."
+      },
+      {
+        "id": "merlet",
+        "name": "Merlet",
+        "type": "moon",
+        "description": "Pale islands divide a shallow green sea."
+      },
+      {
+        "id": "purl",
+        "name": "Purl",
+        "type": "moon",
+        "description": "Low sunlight makes the crater rims easier to spot."
+      },
+      {
+        "id": "tulle",
+        "name": "Tulle",
+        "type": "moon",
+        "description": "Blue ice covers much of the outermost moon."
+      },
+      {
+        "id": "indigo",
+        "name": "Indigo",
+        "type": "ice-giant",
+        "description": "This distant ice giant spins on its side."
+      }
+    ],
+    "target": "Carmine",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 38.6,
+    "group": "showcase"
+  },
+  "last-tide": {
+    "places": [
+      {
+        "id": "bell",
+        "name": "Bell",
+        "type": "star",
+        "description": "The brighter, whiter of the two suns."
+      },
+      {
+        "id": "wick",
+        "name": "Wick",
+        "type": "star",
+        "description": "This cooler, amber sun follows the wider orbit."
+      },
+      {
+        "id": "indigo",
+        "name": "Indigo",
+        "type": "gas-giant",
+        "description": "White clouds swirl across bands of deep blue."
+      },
+      {
+        "id": "skerry",
+        "name": "Skerry",
+        "type": "moon",
+        "description": "The same side of this cratered moon always faces Indigo."
+      }
+    ],
+    "target": "Indigo",
+    "level": "high",
+    "startLevel": "standard",
+    "seconds": 25.3,
+    "group": "collection"
+  },
+  "still-measure-answering-seas": {
+    "places": [
+      {
+        "id": "aubade",
+        "name": "Aubade",
+        "type": "star",
+        "description": "The same golden star as in Still Measure."
+      },
+      {
+        "id": "lilt",
+        "name": "Lilt",
+        "type": "rocky",
+        "description": "A custom colour map highlights the shallow water."
+      },
+      {
+        "id": "coda",
+        "name": "Coda",
+        "type": "moon",
+        "description": "The moon keeps its original craters and orbit."
+      }
+    ],
+    "target": "Coda",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 21.5,
+    "group": "collection"
+  },
+  "winter-without-noon": {
+    "places": [
+      {
+        "id": "orsine",
+        "name": "Orsine",
+        "type": "rocky",
+        "description": "Blue ice covers this rocky planet."
+      }
+    ],
+    "target": "Orsine",
+    "level": "low",
+    "startLevel": "high",
+    "seconds": 12,
+    "group": "collection"
+  },
+  "kiln-sound": {
+    "places": [
+      {
+        "id": "vitre",
+        "name": "Vitre",
+        "type": "star",
+        "description": "The hotter star casts a blue-white light."
+      },
+      {
+        "id": "sienna",
+        "name": "Sienna",
+        "type": "star",
+        "description": "The cooler sun gives the landscape an orange tint."
+      },
+      {
+        "id": "faience",
+        "name": "Faience",
+        "type": "rocky",
+        "description": "Pale ridges rise between red soil and blue-green water."
+      },
+      {
+        "id": "shard",
+        "name": "Shard",
+        "type": "moon",
+        "description": "Bright ridges stand out against the dark crater floors."
+      }
+    ],
+    "target": "Shard",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 26.4,
+    "group": "collection"
+  },
+  "corona-noctis": {
+    "places": [
+      {
+        "id": "umbra",
+        "name": "Umbra",
+        "type": "black-hole",
+        "description": "The tilted disk appears to curl over the black hole."
+      },
+      {
+        "id": "albor",
+        "name": "Albor",
+        "type": "star",
+        "description": "A distant white star lights both rocky planets."
+      },
+      {
+        "id": "scoria",
+        "name": "Scoria",
+        "type": "rocky",
+        "description": "Lava glows against dark volcanic rock."
+      },
+      {
+        "id": "brina",
+        "name": "Brina",
+        "type": "rocky",
+        "description": "Violet streaks cross the frosted surface."
+      }
+    ],
+    "target": "Umbra",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 185.5,
+    "group": "collection"
+  },
+  "the-long-supper": {
+    "places": [
+      {
+        "id": "vesper",
+        "name": "Vesper",
+        "type": "star",
+        "description": "A warm white star lighting the giant and its moons."
+      },
+      {
+        "id": "tavola",
+        "name": "Tavola",
+        "type": "gas-giant",
+        "description": "Bright rings surround a gas giant striped orange and blue."
+      },
+      {
+        "id": "saffron",
+        "name": "Saffron",
+        "type": "moon",
+        "description": "Orange lava cuts through the dark slopes."
+      },
+      {
+        "id": "vellum",
+        "name": "Vellum",
+        "type": "moon",
+        "description": "White cliffs border a green ocean."
+      },
+      {
+        "id": "porcelain",
+        "name": "Porcelain",
+        "type": "moon",
+        "description": "Patches of violet rock show through the blue ice."
+      },
+      {
+        "id": "mulberry",
+        "name": "Mulberry",
+        "type": "moon",
+        "description": "Deep craters cover this airless red moon."
+      }
+    ],
+    "target": "Saffron",
+    "level": "standard",
+    "startLevel": "low",
+    "seconds": 34.8,
+    "group": "collection"
+  },
+  "caleta": {
+    "places": [
+      {
+        "id": "faro",
+        "name": "Faro",
+        "type": "star",
+        "description": "A single sun lights Nácar and Tinta."
+      },
+      {
+        "id": "nacar",
+        "name": "Nácar",
+        "type": "rocky",
+        "description": "White islands mark the edges of shallow turquoise water."
+      },
+      {
+        "id": "tinta",
+        "name": "Tinta",
+        "type": "moon",
+        "description": "Sunlight picks out raised ridges on this airless moon."
+      }
+    ],
+    "target": "Tinta",
+    "level": "low",
+    "startLevel": "low",
+    "seconds": 14.7,
+    "group": "collection"
+  }
+}

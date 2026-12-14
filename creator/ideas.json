@@ -1,0 +1,252 @@
+[
+  {
+    "title": "Create",
+    "items": [
+      {
+        "n": 1,
+        "name": "White islands",
+        "brief": "Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit."
+      },
+      {
+        "n": 2,
+        "name": "Night ferry",
+        "brief": "Give me two small moons around a blue giant. Start me where I can make a short trip between them."
+      },
+      {
+        "n": 3,
+        "name": "Low tide",
+        "brief": "Make a rust-red desert planet with a narrow sea, old craters and a low pass over its shore."
+      },
+      {
+        "n": 4,
+        "name": "The last heat",
+        "brief": "Make a dark volcanic world with just a few threads of glowing lava. Suggest a good night-side view."
+      },
+      {
+        "n": 5,
+        "name": "Noon in winter",
+        "brief": "Build an icy world beneath a weak orange sun. Give it a darker moon and a pale atmospheric rim."
+      },
+      {
+        "n": 6,
+        "name": "A weekend away",
+        "brief": "Make a compact fictional system with three very different destinations. Tell me which trip to start with."
+      },
+      {
+        "n": 7,
+        "name": "The missing harbour",
+        "brief": "Invent a sea where the old maps name a vanished harbour. Give me a flight over the inlet and a story I can ask about."
+      },
+      {
+        "n": 8,
+        "name": "Three names for ice",
+        "brief": "Give three moons different kinds of ice and a shared survey history. Leave one question open."
+      },
+      {
+        "n": 9,
+        "name": "Two accounts",
+        "brief": "Make a geological mystery in a chain of craters. Let the computer explain two competing fictional interpretations."
+      },
+      {
+        "n": 10,
+        "name": "Out of signal",
+        "brief": "Make a lonely starless ice planet. Explain whether internal heat could keep an ocean underneath, and what remains unknown."
+      },
+      {
+        "n": 11,
+        "name": "Two sunsets",
+        "brief": "Put a rocky planet and a small moon around two different-coloured stars. Find a view near the planet’s limb with both stars visible."
+      },
+      {
+        "n": 12,
+        "name": "Light around darkness",
+        "brief": "Create a million-solar-mass black hole with a thin amber disk and three safe observation orbits. Explain the limits of the lensing model."
+      },
+      {
+        "n": 13,
+        "name": "Seven daysides",
+        "brief": "Reconstruct TRAPPIST-1 from published measurements. Show seven different possible surfaces and tell me which details are guesses."
+      },
+      {
+        "n": 14,
+        "name": "A world we cannot see",
+        "brief": "Model Proxima Centauri b with one plausible dry surface. Explain its minimum mass and why you had to assume its radius."
+      },
+      {
+        "n": 15,
+        "name": "Two possible climates",
+        "brief": "Choose one measured rocky exoplanet. Make dry and cloudy alternatives with the same measured orbit and clearly labelled assumptions."
+      },
+      {
+        "n": 16,
+        "name": "One long dawn",
+        "brief": "Make a small planet where a single orange star stays about three degrees above a named equatorial beach. Check a whole year and show me the beach from orbit."
+      }
+    ]
+  },
+  {
+    "title": "Customize",
+    "items": [
+      {
+        "n": 17,
+        "name": "Deeper water",
+        "brief": "Make only the ocean a deeper blue. Keep the islands, clouds and names. Show me what changed."
+      },
+      {
+        "n": 18,
+        "name": "A new moon",
+        "brief": "Add a small moon outside the rings. Find a safe orbit and keep a copy of my original world so I can resume old flights."
+      },
+      {
+        "n": 19,
+        "name": "A broken halo",
+        "brief": "Give this planet broad ivory rings with three clean gaps. Find an orbit that shows the planet’s shadow on them."
+      },
+      {
+        "n": 20,
+        "name": "The copper storm",
+        "brief": "Give my ice giant layered blues and copper storms. Start me above its little cratered moon."
+      },
+      {
+        "n": 21,
+        "name": "Salt and glass",
+        "brief": "Give one of my worlds white highlands and another black volcanic basins. Make the same sunset feel different on each."
+      },
+      {
+        "n": 22,
+        "name": "Weather study",
+        "brief": "Make two versions of my green sea, one barely clouded and one under great sweeping storms. Keep the geography identical."
+      },
+      {
+        "n": 23,
+        "name": "My painted globe",
+        "brief": "Wrap my flat, unshaded 2∶1 colour map around this planet. Check the poles and seam, and keep the original file safe."
+      },
+      {
+        "n": 24,
+        "name": "Another telling",
+        "brief": "Rewrite the history as a quiet account of a failed survey. Keep every planet, texture and flight unchanged."
+      },
+      {
+        "n": 25,
+        "name": "Check the orbits",
+        "brief": "Make the system more physically plausible while keeping its visual identity. Explain each necessary compromise."
+      },
+      {
+        "n": 26,
+        "name": "The apple moon",
+        "brief": "Keep a green giant fixed above the same crater all month. Give the other side of the moon a name from a different tradition."
+      },
+      {
+        "n": 27,
+        "name": "A slow nod",
+        "brief": "Make this moon’s orbit slightly oval and let it turn once per orbit. How far will its planet appear to move in the sky above the ice?"
+      },
+      {
+        "n": 28,
+        "name": "At a slower pace",
+        "brief": "I changed the speed of the first trip. Did the new speed make it into the pilot report? Compare my draft and the released version without changing either."
+      },
+      {
+        "n": 29,
+        "name": "On another computer",
+        "brief": "Make an editable backup for my other computer. Include the artwork, original brief, history and checks. Leave out my working notes and old drafts."
+      },
+      {
+        "n": 30,
+        "name": "Rescue a draft",
+        "brief": "Find out why my project won’t open. Fix a copy and tell me what you changed."
+      },
+      {
+        "n": 31,
+        "name": "The lost copy",
+        "brief": "I have the playable file and two possible source folders. Find the matching one, compare any changed artwork and help me recover my project without losing either version."
+      }
+    ]
+  },
+  {
+    "title": "Explore",
+    "items": [
+      {
+        "n": 32,
+        "name": "Field guide",
+        "brief": "Give me a first-time pilot’s guide to this world. Where do I start, what should I visit and which details are fictional?"
+      },
+      {
+        "n": 33,
+        "name": "Six minutes to spare",
+        "brief": "Find a daylight flight I can fit into six minutes. Leave two minutes to get ready and a minute to enjoy the view. Tell me if I need more time."
+      },
+      {
+        "n": 34,
+        "name": "The short tour",
+        "brief": "Plan a peaceful tour of this ringed system. Suggest three stops on the map and estimate how long each flight will take."
+      },
+      {
+        "n": 35,
+        "name": "The patient way",
+        "brief": "Compare the four speeds on the map for a trip to the nearest moon. Give me the slowest safe trip I can finish in ten minutes."
+      },
+      {
+        "n": 36,
+        "name": "Low sun",
+        "brief": "Find a time when the sun is low over this cratered moon. Show me an orbit where the light picks out the crater rims."
+      },
+      {
+        "n": 37,
+        "name": "A blue eclipse",
+        "brief": "From this small moon, find the moment the blue giant comes closest to hiding one of the two suns. Will I see a full eclipse?"
+      },
+      {
+        "n": 38,
+        "name": "Lights out",
+        "brief": "I want to watch two suns disappear behind a planet from this moon. Find a fresh start time and check what happens if I am a minute late."
+      },
+      {
+        "n": 39,
+        "name": "A better question",
+        "brief": "Give me three short things to ask the ship about this world. Check the actual replies and help me find a story I might miss."
+      },
+      {
+        "n": 40,
+        "name": "One quiet minute",
+        "brief": "Find a flight where the parent planet stays above this moon’s horizon for a full minute. Leave time to read one line of the story first. Give me a question card without the answers."
+      },
+      {
+        "n": 41,
+        "name": "Same ship, new guide",
+        "brief": "Use my release record to write a new guide for my first flight. Tell me what you checked. Keep my world and saved flight intact."
+      }
+    ]
+  },
+  {
+    "title": "Share",
+    "items": [
+      {
+        "n": 42,
+        "name": "First visit",
+        "brief": "Make a Flight Invitation for a friend to visit my nearest moon this Saturday at 8 pm in Dubai. Allow two minutes to get ready and include the map settings. Keep the story a surprise."
+      },
+      {
+        "n": 43,
+        "name": "Two local clocks",
+        "brief": "My friend is in London and I’m in Tokyo. Pick one time when we can each fly this route. Make two Flight Invitations showing the same start in our local times."
+      },
+      {
+        "n": 44,
+        "name": "A release I can share",
+        "brief": "Make a copy of my world under a new name. Check the credits, test the copy and give me the playable file with instructions for a friend."
+      },
+      {
+        "n": 45,
+        "name": "For my sister",
+        "brief": "Prepare a ZIP for my sister with the playable world, three photos of the planet rising and our flight questions. Leave the answers for the cockpit and keep my notes private. Show me the files before I share them."
+      },
+      {
+        "n": 46,
+        "name": "Four photographs",
+        "brief": "Pick a cover and three more views from my world’s review photos for an album I can share. Keep the originals and leave my questions out."
+      }
+    ]
+  }
+]

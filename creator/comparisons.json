@@ -1,0 +1,223 @@
+[
+  {
+    "id": "land",
+    "system": "caleta",
+    "subject": "Nácar",
+    "body": "nacar",
+    "title": "Island size",
+    "labels": [
+      "Large islands",
+      "Small islands"
+    ],
+    "property": "surface.scale",
+    "values": [
+      0.61,
+      4.66
+    ],
+    "prompt": "Break the white islands into smaller groups. Keep as much ocean as before."
+  },
+  {
+    "id": "flood",
+    "system": "caleta",
+    "subject": "Nácar",
+    "body": "nacar",
+    "title": "Sea level",
+    "labels": [
+      "Low water",
+      "High water"
+    ],
+    "property": "surface.oceanCoverage",
+    "values": [
+      0.43,
+      0.918
+    ],
+    "prompt": "Leave only the high ground above water."
+  },
+  {
+    "id": "cloud",
+    "system": "caleta",
+    "subject": "Nácar",
+    "body": "nacar",
+    "title": "Cloud cover",
+    "labels": [
+      "Clear",
+      "Cloudy"
+    ],
+    "property": "atmosphere.cloudCoverage",
+    "values": [
+      0,
+      0.58
+    ],
+    "prompt": "Keep the islands visible through scattered cloud."
+  },
+  {
+    "id": "craters",
+    "system": "caleta",
+    "subject": "Tinta",
+    "body": "tinta",
+    "title": "Impact craters",
+    "labels": [
+      "Few craters",
+      "Many craters"
+    ],
+    "property": "surface.craters",
+    "values": [
+      0.02,
+      0.82
+    ],
+    "prompt": "Make this moon feel ancient. Show me the craters in low sunlight."
+  },
+  {
+    "id": "lava",
+    "system": "lacemakers",
+    "subject": "Cinder",
+    "body": "cinder",
+    "title": "Lava",
+    "labels": [
+      "Small pools",
+      "Lava fields"
+    ],
+    "property": "surface.lavaCoverage",
+    "values": [
+      0.008,
+      0.225
+    ],
+    "prompt": "Find a night side with a few threads of fire."
+  },
+  {
+    "id": "frost",
+    "system": "lacemakers",
+    "subject": "Tulle",
+    "body": "tulle",
+    "title": "Polar ice",
+    "labels": [
+      "Little ice",
+      "Polar caps"
+    ],
+    "property": "surface.iceCoverage",
+    "values": [
+      0.1,
+      0.805
+    ],
+    "prompt": "Give the ice moon a narrow equatorial belt of bare rock."
+  },
+  {
+    "id": "belts",
+    "system": "last-tide",
+    "subject": "Indigo",
+    "body": "indigo",
+    "title": "Cloud bands",
+    "labels": [
+      "Light bands",
+      "Dark bands"
+    ],
+    "property": "surface.bands",
+    "values": [
+      0.1,
+      0.79
+    ],
+    "prompt": "Deepen the blue bands without losing the white storm."
+  },
+  {
+    "id": "vortices",
+    "system": "last-tide",
+    "subject": "Indigo",
+    "body": "indigo",
+    "title": "Storms",
+    "labels": [
+      "Calm",
+      "Stormy"
+    ],
+    "property": "surface.storms",
+    "values": [
+      0.02,
+      0.86
+    ],
+    "prompt": "Put a great storm in the blue belts. Find a view where I can see into its eye."
+  },
+  {
+    "id": "transmission",
+    "system": "lacemakers",
+    "subject": "Carmine",
+    "body": "carmine",
+    "title": "Ring brightness",
+    "labels": [
+      "Faint rings",
+      "Bright rings"
+    ],
+    "property": "rings.opacity",
+    "values": [
+      0.22,
+      0.94
+    ],
+    "prompt": "Make the rings look delicate enough to see the sky through them."
+  },
+  {
+    "id": "division",
+    "system": "lacemakers",
+    "subject": "Carmine",
+    "body": "carmine",
+    "title": "Ring gaps",
+    "labels": [
+      "Smooth",
+      "Fine bands"
+    ],
+    "property": "rings.variation",
+    "values": [
+      0.02,
+      0.74
+    ],
+    "prompt": "Keep the big gaps. Bring out the fine structure between them."
+  },
+  {
+    "id": "fault",
+    "system": "salt-loom",
+    "subject": "Siro",
+    "body": "siro",
+    "title": "Mountains",
+    "labels": [
+      "Low hills",
+      "High peaks"
+    ],
+    "property": "surface.mountains",
+    "values": [
+      0.08,
+      0.91
+    ],
+    "prompt": "Give the desert a few long ranges that catch light near dusk."
+  },
+  {
+    "id": "air",
+    "system": "salt-loom",
+    "subject": "Siro",
+    "body": "siro",
+    "title": "Atmospheric haze",
+    "labels": [
+      "Thin haze",
+      "Dense haze"
+    ],
+    "property": "atmosphere.density",
+    "values": [
+      0.12,
+      2.65
+    ],
+    "prompt": "Give the bright side a dusty glow and keep the plains easy to see."
+  },
+  {
+    "id": "sky",
+    "system": "glass-sea",
+    "subject": "Opal",
+    "body": "opal",
+    "title": "Sunset colour",
+    "labels": [
+      "Blue",
+      "Red"
+    ],
+    "property": "atmosphere.sunsetColor",
+    "values": [
+      "#4A97FF",
+      "#FF3F2A"
+    ],
+    "prompt": "Show me a blue sunset under two warm lights."
+  }
+]

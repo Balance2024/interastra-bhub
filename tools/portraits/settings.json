@@ -1,0 +1,206 @@
+{
+  "trappist-1": {
+    "cover": "e",
+    "angles": {
+      "e": [
+        -48,
+        12,
+        -21,
+        0.89
+      ]
+    },
+    "at": "2026-12-13T16:41:00Z"
+  },
+  "glass-sea": {
+    "cover": "opal",
+    "angles": {
+      "opal": [
+        63,
+        17,
+        19,
+        0.86
+      ],
+      "cobalt": [
+        -44,
+        17,
+        -15,
+        1.45
+      ]
+    },
+    "at": "2026-12-13T18:00:00Z"
+  },
+  "iridal": {
+    "cover": "calyx",
+    "angles": {
+      "calyx": [
+        14,
+        9,
+        -6,
+        1.58
+      ],
+      "smalt": [
+        44,
+        -16,
+        21,
+        1.46
+      ]
+    },
+    "at": "2026-12-13T17:03:00Z"
+  },
+  "lacemakers": {
+    "cover": "carmine",
+    "angles": {
+      "carmine": [
+        -49,
+        -17,
+        20,
+        1.53
+      ],
+      "merlet": [
+        36,
+        21,
+        16,
+        0.88
+      ]
+    },
+    "at": "2026-12-13T16:30:00Z"
+  },
+  "pale-wake": {
+    "cover": "sivra",
+    "angles": {
+      "sivra": [
+        -77,
+        -14,
+        -18,
+        0.88
+      ]
+    },
+    "at": "2026-12-13T17:29:55Z"
+  },
+  "last-tide": {
+    "cover": "indigo",
+    "angles": {
+      "indigo": [
+        -56,
+        14,
+        -22,
+        0.91
+      ]
+    },
+    "at": "2026-12-13T17:25:00Z"
+  },
+  "still-measure": {
+    "cover": "lilt",
+    "angles": {
+      "lilt": [
+        -38,
+        13,
+        -16,
+        0.88
+      ]
+    },
+    "at": "2026-12-13T17:50:00Z"
+  },
+  "still-measure-answering-seas": {
+    "cover": "lilt",
+    "angles": {
+      "lilt": [
+        -38,
+        13,
+        -16,
+        0.88
+      ]
+    },
+    "at": "2026-12-13T17:00:00Z"
+  },
+  "proxima-flint": {
+    "cover": "b",
+    "angles": {
+      "b": [
+        54,
+        9,
+        22,
+        0.85
+      ]
+    },
+    "at": "2026-12-13T17:01:41Z"
+  },
+  "winter-without-noon": {
+    "cover": "orsine",
+    "angles": {
+      "orsine": [
+        39,
+        -22,
+        21,
+        0.91
+      ]
+    },
+    "at": "2026-12-13T16:00:00Z"
+  },
+  "kiln-sound": {
+    "cover": "faience",
+    "angles": {
+      "faience": [
+        -62,
+        7,
+        27,
+        0.86
+      ]
+    },
+    "at": "2026-12-13T17:00:00Z"
+  },
+  "corona-noctis": {
+    "cover": "umbra",
+    "angles": {
+      "umbra": [
+        37,
+        -20,
+        16,
+        1.49
+      ]
+    },
+    "at": "2026-12-13T16:30:00Z"
+  },
+  "the-long-supper": {
+    "cover": "tavola",
+    "angles": {
+      "tavola": [
+        43,
+        -19,
+        -12,
+        1.52
+      ]
+    },
+    "at": "2026-12-13T18:02:34Z"
+  },
+  "salt-loom": {
+    "cover": "nacre",
+    "angles": {
+      "nacre": [
+        -37,
+        19,
+        19,
+        0.87
+      ],
+      "orison": [
+        -39,
+        -18,
+        7,
+        1.52
+      ]
+    },
+    "at": "2026-12-13T18:00:00Z"
+  },
+  "caleta": {
+    "cover": "nacar",
+    "angles": {
+      "nacar": [
+        41,
+        -15,
+        -18,
+        0.9
+      ]
+    },
+    "at": "2026-12-13T19:00:00Z"
+  }
+}

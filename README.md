@@ -1,6 +1,6 @@
 # Interastra
 
-[Play in a browser](https://interastra.online/play/) · [Explore 15 worlds](https://interastra.online/#worlds) · [Get Creator](https://interastra.online/#create) · [Submit a world](CONTRIBUTING.md)
+[Play in a browser](https://interastra.online/play/) · [Explore 15 worlds](https://interastra.online/#worlds) · [Open Creator](https://interastra.online/creator/) · [Submit a world](CONTRIBUTING.md)
 
 ![Meridian leaving the sunlit side of Earth](public/views/earth.jpg)
 
@@ -22,11 +22,13 @@ Choose **Review & install** in the [gallery](https://interastra.online/#worlds),
 
 A preview opens in another tab with its own flight. Saves and installed packages live in browser storage for this origin. Export worlds before clearing site data. A matching package revision is required to resume a saved preview. There is no automatic publication or account sync.
 
-[Download Creator](public/downloads/interastra-creator-v1.0.0.zip) and compare its [SHA-256](public/downloads/ARCHIVES.sha256) before installing. With Node.js 24 available, extract the entire `interastra-creator` directory under `.agents/skills/` in a new project. Start a fresh Codex session there.
+[Download Creator](public/downloads/interastra-creator-v1.0.0-r2.zip) and compare its [SHA-256](public/downloads/creator-r2.sha256) before installing. With Node.js 24 available, extract the entire `interastra-creator` directory under `.agents/skills/` in a new project. Start a fresh Codex session there.
 
 > Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit.
 
-Keep the editable project. Share the resulting file with credits or [request a gallery review](CONTRIBUTING.md). The [downloads directory](public/downloads) also includes standalone tools, examples, evaluation materials and the Creator source. Creator v1.0.0 uses world format 1.
+Keep the editable project. Share the resulting file with credits or [request a gallery review](CONTRIBUTING.md). The [downloads directory](public/downloads) also includes standalone tools, examples, evaluation materials and the Creator source. Creator v1.0.0 uses world format 1. Packaging revision 2 includes the revised prompt book. The original [beta checksums](public/downloads/ARCHIVES.sha256) still cover the first release.
+
+The [web guide](https://interastra.online/creator/) has 46 editable prompts, 64 destination portraits, 13 comparisons and 15 silent flight previews. See [rendering instructions](tools/portraits/README.md) for the gallery.
 
 ## Local development
 

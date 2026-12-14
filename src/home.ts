@@ -56,12 +56,13 @@ const field=find<HTMLInputElement>('#search')
 const filters=document.querySelectorAll<HTMLButtonElement>('.filters button')
 let filter='all',expanded=false
 function view(item:Entry){
-  find<HTMLImageElement>('#portrait').src='/views/'+item.id+'.jpg'
+  find<HTMLImageElement>('#portrait').src='/portraits/'+item.id+'/'+item.cover+'.webp'
   find('#category').textContent=item.mode+'  /  v'+item.version
   find('#world-name').textContent=item.name
   find('#stats').textContent=`Start at ${item.start} · ${item.bodies} ${item.bodies===1?'body':'bodies'} · ${item.notes} notes`
   find('#description').textContent=item.description
   find<HTMLAnchorElement>('#review').href='/play/?worlds='+encodeURIComponent(item.id)
+  find<HTMLAnchorElement>('#destinations').href='/creator/#world/'+item.id+'/places/'+item.cover
   find<HTMLAnchorElement>('#package').href='/worlds/'+item.file
   find('#credit').textContent=item.by+' · '+item.license+' · '+Math.ceil(item.bytes/1024)+' KB'
   detail.showModal()
@@ -81,7 +82,7 @@ function card(item:Entry){
   const picture=new Image()
   picture.alt=''
   picture.loading='lazy'
-  picture.src='/views/'+item.id+'.jpg'
+  picture.src='/portraits/'+item.id+'/'+item.cover+'.webp'
   const image=document.createElement('span')
   image.className='frame'
   image.append(picture)

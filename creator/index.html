@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Interastra Creator · Prompts</title>
+<link rel="icon" href="/insignia.svg">
+<link rel="stylesheet" href="./album.css">
+</head>
+<body id="top">
+<a class="jump" href="#main">Skip to content</a>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="seal" viewBox="0 0 48 48">
+    <g fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-30 24 24)">
+      <circle cx="24" cy="24" r="14.5"/>
+      <path d="M9 19C4 20 1 22 1 24c0 4 10.3 7.1 23 7.1s23-3.1 23-7.1c0-2-3-4-8-5"/>
+    </g><circle fill="currentColor" cx="39.5" cy="6" r="2.4"/>
+  </symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.6" fill="none"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1"/></g></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+<header class="mast">
+  <div class="frame">
+    <a class="signature" href="/" aria-label="Interastra homepage"><svg aria-hidden="true"><use href="#seal"/></svg> Interastra <span>Creator</span></a>
+    <nav aria-label="Sections">
+      <a href="#prompts">Prompts</a><a href="#worlds">Worlds</a><a href="#studies">Compare</a><a href="#films">Films</a><a href="#setup">Setup</a>
+    </nav>
+    <a class="nav-get" href="/downloads/interastra-creator-v1.0.0-r2.zip" aria-label="Download Interastra Creator skill v1.0.0" download><svg aria-hidden="true"><use href="#down"/></svg> Get the skill</a>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <noscript>Enable JavaScript or open the <a href="/prompts.txt">prompt book</a>.</noscript>
+  <div class="frame">
+    <section id="prompts" aria-labelledby="lead">
+      <div class="studio">
+        <div class="intro">
+          <div class="chapters" role="group" aria-label="Choose what to do"></div>
+          <h1 id="lead" aria-live="polite"></h1>
+          <p class="book-intro"></p>
+          <div id="editor">
+            <div class="inline">
+              <label class="eyebrow" aria-live="polite" id="idea-name" for="words"></label>
+              <div class="steer">
+                <button class="icon" id="prev-idea" aria-label="Previous idea"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                <span id="position"></span>
+                <button class="icon" id="next-idea" aria-label="Next idea"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+              </div>
+            </div>
+            <textarea id="words" rows="3" placeholder="Write your own prompt…" aria-label="Edit prompt"></textarea>
+            <div class="inline">
+              <button id="restart">Start blank</button>
+              <button id="take" class="action primary"><svg aria-hidden="true"><use href="#copy"/></svg> Copy prompt</button>
+            </div>
+          </div>
+          <div id="tip"></div>
+        </div>
+        <a class="constellation" href="#world/still-measure/places/lilt">
+          <span class="sky" aria-hidden="true"><img class="globe" fetchpriority="high" src="/portraits/still-measure/lilt.webp" alt=""><span class="orbit"><img class="companion" alt=""></span></span>
+          <span class="credit"><small>Example</small><span id="example-name"></span><svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </a>
+      </div>
+      <div class="inline more"><h2>More ideas</h2><button id="browse" aria-haspopup="dialog" aria-controls="library">Browse all 46 prompts <svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
+      <div id="suggestions"></div>
+    </section>
+    <section hidden id="first" aria-labelledby="two">
+      <div class="heading"><h2 id="two">One prompt, two worlds</h2><a href="#studies">Back to comparisons</a></div>
+      <div class="quotation"><blockquote id="first-words">Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit.</blockquote><button class="action" data-copy="first-words"><svg aria-hidden="true"><use href="#copy"/></svg> Copy prompt</button></div>
+      <div id="twins" class="tiles"></div>
+    </section>
+    <section hidden id="worlds" aria-labelledby="collection">
+      <div class="heading"><h2 id="collection">Places to fly</h2><a href="#install">How to fly a world</a></div>
+      <div class="bar">
+        <div id="sets" class="switch" role="group" aria-label="Collection">
+          <button data-set="showcase" aria-pressed="false">Featured <span>5</span></button><button data-set="collection" aria-pressed="true">All worlds <span>15</span></button><button data-set="atlas" aria-pressed="false">Destinations <span>64</span></button>
+        </div>
+        <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></g></svg><input aria-label="Search by name, type or theme" id="filter" type="search" placeholder="Search worlds and moons" autocomplete="off" maxlength="90"></label>
+      </div>
+      <p id="matches" role="status"></p>
+      <div class="tiles" id="gallery"></div>
+      <button class="action" id="expand">See all 15 worlds <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div class="related"><a href="/play/?worlds">Open my library</a><a href="https://github.com/vincentvito/interastra/blob/main/CONTRIBUTING.md">Submit a world</a></div>
+    </section>
+    <section hidden id="films" aria-labelledby="screen">
+      <div class="heading"><h2 id="screen">Watch a flight</h2><span>15 silent previews · Recorded in the web simulator</span></div>
+      <div id="cinema">
+        <div>
+          <video controls playsinline preload="none" aria-label="Flight film"></video>
+          <div id="player-message" role="status"></div>
+          <div id="now"></div>
+        </div>
+        <div class="playlist" aria-label="Flight films" role="group" id="list"></div>
+      </div>
+      <p class="hint">Each clip starts in the cockpit and switches to an exterior view. <a href="/credits.txt">Credits</a></p>
+    </section>
+    <section hidden id="studies" aria-labelledby="study-title">
+      <div class="heading"><h2 id="study-title">Compare changes</h2><a href="#first">One prompt, two worlds</a></div>
+      <div class="bar">
+        <div class="switch" id="kinds" role="group" aria-label="Study type"></div>
+        <div class="chooser"><button class="icon" id="previous-study" aria-label="Previous study"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <select id="study" aria-label="Choose a photographic study"></select>
+        <button class="icon" id="next-study" aria-label="Next study"><svg aria-hidden="true"><use href="#arrow"/></svg></button></div>
+      </div>
+      <div class="studypage">
+        <div>
+          <div id="compare">
+            <div class="pair">
+              <img class="right" width="1600" height="900" loading="lazy" alt="">
+              <img class="left" width="1600" height="900" loading="lazy" alt="">
+              <span id="divider"><span>‹ &nbsp; ›</span></span>
+              <input type="range" min="0" max="100" value="50" id="split" aria-label="Show more of the left image" aria-describedby="pair-note">
+            </div>
+            <div id="pair-controls"></div>
+          </div>
+          <div class="under-study">
+            <div class="hint" id="pair-note">Drag the line or use the arrow keys.</div>
+            <button id="enlarge" class="action" aria-haspopup="dialog" aria-controls="comparison-pop">Enlarge <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          </div>
+        </div>
+        <article>
+          <div id="case-title" aria-live="polite"></div>
+          <div id="use-change"></div>
+          <div id="case-links"></div>
+        </article>
+      </div>
+    </section>
+    <section hidden id="setup" aria-labelledby="begin">
+      <div class="heading"><h2 id="begin">Set up Creator</h2><span>Version 1.0.0</span></div>
+      <div class="routes">
+        <article>
+          <h3>Make a world</h3>
+          <ol>
+            <li>Install Node.js 24 LTS. Download and unzip the Creator skill.</li>
+            <li>Put <code>interastra-creator</code> in your project’s <code>.agents/skills/</code> folder. Back up any previous copy.</li>
+            <li>Start a new Codex session in that project. Paste a <a href="#prompts">prompt</a> and give Codex a fresh output folder.</li>
+          </ol>
+          <a class="action primary" href="/downloads/interastra-creator-v1.0.0-r2.zip" download>Download skill <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a href="https://github.com/vincentvito/interastra#worlds-and-creator" class="ink">Installation help</a>
+        </article>
+        <article id="install">
+          <h3>Fly a world</h3>
+          <ol>
+            <li>Download a <a href="#worlds">world</a>. In Interastra, open <strong>Worlds → Choose package</strong> and select the <code>.interastra</code> file.</li>
+            <li>Review the author and warnings. Export any earlier version, then choose <strong>Install world → Development preview → Enter Cockpit</strong>.</li>
+            <li>Press <kbd>N</kbd> to plot a route on the chart. Review it and choose <strong>Engage autopilot</strong>.</li>
+          </ol>
+          <div id="watch-install"><a class="action" href="/play/?worlds">Open the library <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+          <a href="/#help" class="ink">Pilot’s guide</a>
+        </article>
+      </div>
+      <details class="undo"><summary>Remove or restore an installation</summary>
+        <p>In Worlds, remove the installed world or reinstall an earlier file in the same browser profile. To remove the skill, move its folder outside the skills directory, restore any previous copy and restart Codex.</p>
+      </details>
+      <details id="downloads"><summary>All downloads and checksums</summary>
+        <div id="kits">
+          <div class="kit"><h3>Codex skill</h3><div class="details"><p>Instructions, trusted offline tools and 46 prompts. Start here.</p></div><a class="action" href="/downloads/interastra-creator-v1.0.0-r2.zip" download>Download ZIP <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+          <div class="kit"><h3>World files</h3><div class="details"><p>All 15 worlds, editable projects, reports and credits.</p></div><a class="action" href="/downloads/interastra-creator-examples-v1.0.0.zip" download>Download ZIP <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+          <div class="kit"><h3>Tools only</h3><div class="details"><p>A command line for authors who prefer to work directly.</p></div><a class="action" href="/downloads/interastra-creator-tools-v1.0.0-r2.zip" download>Download ZIP <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+          <div class="kit"><h3>Test results</h3><div class="details"><p>Independent scores, flight evidence and known limits.</p></div><a class="action" href="/downloads/interastra-creator-evaluations-v1.0.0.zip" download>Download ZIP <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+          <div class="kit"><h3>Developer source</h3><div class="details"><p>The build inputs, tests, licenses and locked dependencies.</p></div><a class="action" href="/downloads/interastra-creator-source-v1.0.0-r2.zip" download>Download ZIP <svg aria-hidden="true"><use href="#down"/></svg></a></div>
+        </div>
+        <p class="hint">Creator 1.0.0 · Packaging revision 2 · <a href="/downloads/creator-r2.sha256" download>Checksums</a> · <a href="/credits.txt">Credits</a></p>
+      </details>
+    </section>
+  </div>
+</main>
+<dialog id="library" aria-labelledby="library-title">
+  <div class="logbar"><h2 id="library-title">Prompt book</h2><button class="icon close" aria-label="Close prompt book"><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div class="find-idea"><input type="search" id="prompt-search" aria-label="Search prompts" placeholder="Search all 46 prompts…" autofocus><a href="/prompts.txt">Text edition</a></div>
+  <div id="results"></div>
+</dialog>
+<dialog id="comparison-pop" aria-labelledby="pop-name">
+  <div class="logbar"><h2 id="pop-name"></h2><button class="icon close" aria-label="Close comparison" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+</dialog>
+<dialog id="log" aria-labelledby="world-name">
+  <div class="logshell">
+    <header class="logbar"><div class="eyebrow"><svg aria-hidden="true"><use href="#seal"/></svg>Worlds</div><span id="world-no"></span><button class="icon close" aria-label="Close world" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></header>
+    <div class="logpage">
+      <div class="observatory">
+        <div id="image-block"></div>
+        <div id="thumbnails" aria-label="Photographs"></div>
+      </div>
+      <article id="pilot"></article>
+    </div>
+  </div>
+</dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./album.js"></script>
+</body>
+</html>

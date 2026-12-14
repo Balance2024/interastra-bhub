@@ -1,0 +1,71 @@
+# Interastra Creator · Prompt Book
+
+Choose an idea, paste it into Codex and change any detail you like. You can also write your own. With [Interastra Creator installed](/creator/#setup), start your request with `Use $interastra-creator.` The first example includes it already.
+
+[Create](#create) · [Customize](#customize) · [Explore](#explore) · [Share](#share)
+
+## Create
+
+Describe a place you want to visit. Creator builds a playable world and suggests a first flight.
+
+1. **White islands** · Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit.
+2. **Night ferry** · Give me two small moons around a blue giant. Start me where I can make a short trip between them.
+3. **Low tide** · Make a rust-red desert planet with a narrow sea, old craters and a low pass over its shore.
+4. **The last heat** · Make a dark volcanic world with just a few threads of glowing lava. Suggest a good night-side view.
+5. **Noon in winter** · Build an icy world beneath a weak orange sun. Give it a darker moon and a pale atmospheric rim.
+6. **A weekend away** · Make a compact fictional system with three very different destinations. Tell me which trip to start with.
+7. **The missing harbour** · Invent a sea where the old maps name a vanished harbour. Give me a flight over the inlet and a story I can ask about.
+8. **Three names for ice** · Give three moons different kinds of ice and a shared survey history. Leave one question open.
+9. **Two accounts** · Make a geological mystery in a chain of craters. Let the computer explain two competing fictional interpretations.
+10. **Out of signal** · Make a lonely starless ice planet. Explain whether internal heat could keep an ocean underneath, and what remains unknown.
+11. **Two sunsets** · Put a rocky planet and a small moon around two different-coloured stars. Find a view near the planet’s limb with both stars visible.
+12. **Light around darkness** · Create a million-solar-mass black hole with a thin amber disk and three safe observation orbits. Explain the limits of the lensing model.
+13. **Seven daysides** · Reconstruct TRAPPIST-1 from published measurements. Show seven different possible surfaces and tell me which details are guesses.
+14. **A world we cannot see** · Model Proxima Centauri b with one plausible dry surface. Explain its minimum mass and why you had to assume its radius.
+15. **Two possible climates** · Choose one measured rocky exoplanet. Make dry and cloudy alternatives with the same measured orbit and clearly labelled assumptions.
+16. **One long dawn** · Make a small planet where a single orange star stays about three degrees above a named equatorial beach. Check a whole year and show me the beach from orbit.
+
+## Customize
+
+Attach your editable project or world file. Say what you want to change and what should stay the same.
+
+17. **Deeper water** · Make only the ocean a deeper blue. Keep the islands, clouds and names. Show me what changed.
+18. **A new moon** · Add a small moon outside the rings. Find a safe orbit and keep a copy of my original world so I can resume old flights.
+19. **A broken halo** · Give this planet broad ivory rings with three clean gaps. Find an orbit that shows the planet’s shadow on them.
+20. **The copper storm** · Give my ice giant layered blues and copper storms. Start me above its little cratered moon.
+21. **Salt and glass** · Give one of my worlds white highlands and another black volcanic basins. Make the same sunset feel different on each.
+22. **Weather study** · Make two versions of my green sea, one barely clouded and one under great sweeping storms. Keep the geography identical.
+23. **My painted globe** · Wrap my flat, unshaded 2∶1 colour map around this planet. Check the poles and seam, and keep the original file safe.
+24. **Another telling** · Rewrite the history as a quiet account of a failed survey. Keep every planet, texture and flight unchanged.
+25. **Check the orbits** · Make the system more physically plausible while keeping its visual identity. Explain each necessary compromise.
+26. **The apple moon** · Keep a green giant fixed above the same crater all month. Give the other side of the moon a name from a different tradition.
+27. **A slow nod** · Make this moon’s orbit slightly oval and let it turn once per orbit. How far will its planet appear to move in the sky above the ice?
+28. **At a slower pace** · I changed the speed of the first trip. Did the new speed make it into the pilot report? Compare my draft and the released version without changing either.
+29. **On another computer** · Make an editable backup for my other computer. Include the artwork, original brief, history and checks. Leave out my working notes and old drafts.
+30. **Rescue a draft** · Find out why my project won’t open. Fix a copy and tell me what you changed.
+31. **The lost copy** · I have the playable file and two possible source folders. Find the matching one, compare any changed artwork and help me recover my project without losing either version.
+
+## Explore
+
+Attach a world you already have. Ask where to go, what to look for or how long the trip will take.
+
+32. **Field guide** · Give me a first-time pilot’s guide to this world. Where do I start, what should I visit and which details are fictional?
+33. **Six minutes to spare** · Find a daylight flight I can fit into six minutes. Leave two minutes to get ready and a minute to enjoy the view. Tell me if I need more time.
+34. **The short tour** · Plan a peaceful tour of this ringed system. Suggest three stops on the map and estimate how long each flight will take.
+35. **The patient way** · Compare the four speeds on the map for a trip to the nearest moon. Give me the slowest safe trip I can finish in ten minutes.
+36. **Low sun** · Find a time when the sun is low over this cratered moon. Show me an orbit where the light picks out the crater rims.
+37. **A blue eclipse** · From this small moon, find the moment the blue giant comes closest to hiding one of the two suns. Will I see a full eclipse?
+38. **Lights out** · I want to watch two suns disappear behind a planet from this moon. Find a fresh start time and check what happens if I am a minute late.
+39. **A better question** · Give me three short things to ask the ship about this world. Check the actual replies and help me find a story I might miss.
+40. **One quiet minute** · Find a flight where the parent planet stays above this moon’s horizon for a full minute. Leave time to read one line of the story first. Give me a question card without the answers.
+41. **Same ship, new guide** · Use my release record to write a new guide for my first flight. Tell me what you checked. Keep my world and saved flight intact.
+
+## Share
+
+A friend can fly with just the .interastra world file. A Flight Invitation is an optional, printable guide with a suggested start time, route and settings for the cockpit map.
+
+42. **First visit** · Make a Flight Invitation for a friend to visit my nearest moon this Saturday at 8 pm in Dubai. Allow two minutes to get ready and include the map settings. Keep the story a surprise.
+43. **Two local clocks** · My friend is in London and I’m in Tokyo. Pick one time when we can each fly this route. Make two Flight Invitations showing the same start in our local times.
+44. **A release I can share** · Make a copy of my world under a new name. Check the credits, test the copy and give me the playable file with instructions for a friend.
+45. **For my sister** · Prepare a ZIP for my sister with the playable world, three photos of the planet rising and our flight questions. Leave the answers for the cockpit and keep my notes private. Show me the files before I share them.
+46. **Four photographs** · Pick a cover and three more views from my world’s review photos for an album I can share. Keep the originals and leave my questions out.

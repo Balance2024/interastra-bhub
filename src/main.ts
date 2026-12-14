@@ -63,7 +63,7 @@ const f=new Flight(),g=graphics(canvas,f),v=g.view
 const keys=new Set<string>(),ray=new T.Raycaster()
 const seat=seatResponse()
 const settings:PanelState={orbitMode:'Horizon',motion:1,setting:1,mute:false,hidden:false,lever:0,lights:1,steerX:0,steerY:0}
-let interrupted=false,ready=false,seatedOnce=false
+let interrupted=false,ready=false,seatedOnce=false,resumed=false
 let arrivalTurn=false
 let departure:ReturnType<typeof departureCourse>|undefined
 let previousAge=0
@@ -300,6 +300,7 @@ function restore(){
     }
     announced=!!data.announced||f.approaching
     wasFlying=!!f.trip
+    resumed=true
     started=true
     if(tracking)g.attitude.copy(guidance())
     else if(data.flight.anchor)rotateOrbit(Math.max(0,age))
@@ -732,7 +733,7 @@ function frame(now:number){
     returnHint()
     worldsButton.hidden=!active.solar
     performance.mark('flight.frame')
-    metrics.ready(started)
+    metrics.ready(resumed)
     flightReady()
   }
   if(started)metrics.frame()

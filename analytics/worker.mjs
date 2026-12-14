@@ -18,6 +18,7 @@ export function validate(row){
   if(typeof event!=='string'||!Object.hasOwn(allowed,event)||!allowed[event].includes(detail))return false
   if(event==='usage')return row.length===4&&between(a,300000)&&a>0&&between(b,Math.ceil(a*.5)+1)
   if(event==='ready')return row.length===3&&between(a,600000)
+  if(event==='arrival')return row.length===3&&(a==='first'||a==='repeat')
   if(event==='page')return row.length===3&&sources.includes(a)
   return row.length===2
 }
@@ -44,7 +45,7 @@ async function ingest(req,env){
     indexes:[event],
     blobs:[event,detail,device,h.get('x-interastra-check')==='1'?'check':'live',
       page&&/^[A-Z]{2}$/.test(country)?country:'',page?a:'',page?browser:'',page?os:''],
-    doubles:[!page&&a||0,b||0]
+    doubles:[typeof a==='number'?a:0,b||0,Number(event==='arrival'&&a==='first')]
   })
   return empty(204)
 }
@@ -59,12 +60,12 @@ async function report(req,env){
   }catch{return empty(401)}
   try{
     const start=new Date(Date.now()-29*86400000).toISOString().slice(0,10)+'T00:00:00Z'
-    const {data}=await env.REPORTS.query({query:`SELECT toDate(timestamp) AS day, blob1 AS kind, blob2 AS detail, blob3 AS device, blob5 AS country, blob6 AS source, blob7 AS browser, blob8 AS os, count(*) AS n, sum(double1) AS ms, sum(double2) AS frames
+    const {data}=await env.REPORTS.query({query:`SELECT toDate(timestamp) AS day, blob1 AS kind, blob2 AS detail, blob3 AS device, blob5 AS country, blob6 AS source, blob7 AS browser, blob8 AS os, count(*) AS n, sum(double1) AS ms, sum(double2) AS frames, sum(double3) AS firsts
       FROM events.analyticsEngine.interastra_events
       WHERE timestamp >= $start AND blob4 = $mode
       GROUP BY day, kind, detail, device, country, source, browser, os LIMIT 10000`,params:{start,mode}})
     return Response.json({data,at:Date.now(),partial:data.length>=10000},{headers:{'Cache-Control':'private, no-store'}})
-  }catch(e){return Response.json({error:String(e).slice(0,350)},{status:503,headers:{'Cache-Control':'no-store'}})}
+  }catch{return empty(503)}
 }
 export default {
   async fetch(req,env){

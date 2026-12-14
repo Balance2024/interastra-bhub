@@ -2,6 +2,8 @@ import catalog from '../src/catalogue.json'
 import destinations from './destinations.json'
 import groups from './ideas.json'
 import studies from './comparisons.json'
+import {website} from '../src/analytics.ts'
+website(catalog,'creator')
 
 const book={groups,worlds:catalog.map(entry=>{
   const more=destinations[entry.id]

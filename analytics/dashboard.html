@@ -107,6 +107,7 @@ function by(rows,key,label=s=>s){
   return [...buckets].sort((a,b)=>b[1]-a[1]).map(([v,n])=>[label(v),n])
 }
 let snapshot,days=7
+matchMedia('(max-width:590px)').addEventListener('change',()=>draw())
 function draw(){
   if(!snapshot)return
   const dates=Array.from({length:days},(_,i)=>new Date(snapshot.at-(days-1-i)*86400000).toISOString().slice(0,10))
@@ -115,10 +116,10 @@ function draw(){
   const home=count(rows,'page','home'),play=count(rows,'play')
   text($('period'),(days>1?date(dates[0])+' – ':'')+date(dates.at(-1))+' '+dates.at(-1).slice(0,4)+' · UTC · interastra.online')
   $('stats').replaceChildren()
-  stat('stats','Page views',number(sum(pages)),number(home)+' homepage views')
+  stat('stats','Page views',number(sum(pages)),number(home)+(home===1?' homepage view':' homepage views'))
   stat('stats','Cockpit entries',number(count(rows,'cockpit')),number(count(rows,'cockpit','resume'))+' from saved flights')
-  stat('stats','Play rate',home?(play*100/home).toFixed(1)+'%':'—',number(play)+' homepage Play clicks')
-  stat('stats','Completed flights',number(count(rows,'arrival')),number(count(rows,'course'))+' courses started')
+  stat('stats','Play rate',home?(play*100/home).toFixed(1)+'%':'—',number(play)+(play===1?' homepage Play click':' homepage Play clicks'))
+  stat('stats','Completed flights',number(count(rows,'arrival')),number(sum(rows.filter(r=>r.kind==='arrival'),'firsts'))+' launches with an arrival')
   const series=dates.map(d=>{const items=rows.filter(r=>r.day===d);return [count(items,'page'),count(items,'cockpit')]})
   const step=Math.max(1,Math.ceil(Math.max(...series.flat())/4))
   const plot=$('plot')
@@ -131,10 +132,10 @@ function draw(){
   const empty='Waiting for the first page view. New events may take a few minutes to appear.'
   series.forEach(([a,b],i)=>{
     const column=node(plot,'button','day')
-    const label=date(dates[i])+' · '+number(a)+' page views · '+number(b)+' cockpit entries'
+    const label=date(dates[i])+' · '+number(a)+(a===1?' page view · ':' page views · ')+number(b)+(b===1?' cockpit entry':' cockpit entries')
     column.setAttribute('aria-label',label)
     for(const n of [a,b])node(column,'i').style.height=25*n/step+'%'
-    if(days===1||(days===7?(innerWidth>590||i%2===0):[1,7,13,19,25,28].includes(i)&&(innerWidth>590||[1,13,25].includes(i))))node(column,'small','',date(dates[i]))
+    if(days===1||(days===7?(innerWidth>590||i%2===0):(innerWidth>590?[1,7,13,19,25,28]:[1,13,25]).includes(i)))node(column,'small','',date(dates[i]))
     column.onmouseenter=column.onfocus=column.onclick=()=>text($('point'),label)
     if(i===days-1)text($('point'),sum(pages)||rows.length?label:empty)
   })

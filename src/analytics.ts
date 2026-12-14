@@ -13,13 +13,15 @@ const off=()=>{
 let enabled=!off()
 addEventListener('storage',()=>{if(off())enabled=false})
 type Metric=['page','home'|'creator'|'play'|'library'|'preview',string]|['play','hero'|'nav'|'link']|
-  ['world'|'creator'|'failure'|'arrival',string]|['course'|'start','solar'|'preview']|
+  ['world'|'creator'|'failure',string]|['arrival',string,'first'|'repeat']|['course'|'start','solar'|'preview']|
   ['cockpit','new'|'resume']|['usage','solar'|'preview',number,number]|['ready','solar'|'preview',number]
 function emit(...event:Metric){
   if(!enabled||off())return
   try{
+    const body=JSON.stringify(event)
+    if(event[0]==='usage'&&navigator.sendBeacon?.('/_metrics/event',new Blob([body],{type:'application/json'})))return
     void fetch('/_metrics/event',{method:'POST',headers:{'Content-Type':'application/json'},
-      credentials:'omit',keepalive:true,redirect:'error',referrerPolicy:'no-referrer',body:JSON.stringify(event)}).catch(()=>{})
+      credentials:'omit',keepalive:true,redirect:'error',referrerPolicy:'no-referrer',body}).catch(()=>{})
   }catch{/* A network or browser restriction must never interrupt a flight. */}
 }
 function source(){
@@ -50,6 +52,11 @@ function begin(page:'home'|'creator'|'play'|'library'|'preview'){
 export function website(items:{id:string,file:string}[],page:'home'|'creator'='home'){
   if(!enabled)return
   begin(page)
+  // Only share our origin on internal navigation so a Play click doesn't
+  // look like a second direct visit. Never forward paths or query strings.
+  for(const a of document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')){
+    if(a.origin===location.origin&&!a.hasAttribute('download'))a.referrerPolicy='origin'
+  }
   let played=false
   function follow(event:MouseEvent){
     if(event.type==='auxclick'&&event.button!==1)return
@@ -71,7 +78,7 @@ export function website(items:{id:string,file:string}[],page:'home'|'creator'='h
 
 // Count visible, rendered game time only after boarding or resuming. Flush
 // elapsed increments on hide and every minute. No timers in the render loop.
-let since:number|undefined,frames=0,playing=false,restored=false
+let since:number|undefined,frames=0,playing=false,restored=false,arrived=false
 function flush(){
   if(since===undefined)return
   const ms=Math.round(performance.now()-since)
@@ -93,7 +100,10 @@ export const metrics={
   },
   seated(){emit('cockpit',restored?'resume':'new')},
   course(){emit('course',system)},
-  arrived(name:string){emit('arrival',preview?'Other system':name)},
+  arrived(name:string){
+    emit('arrival',preview?'Other system':name,arrived?'repeat':'first')
+    arrived=true
+  },
   pause:flush,
   frame(){
     if(!enabled||document.hidden)return

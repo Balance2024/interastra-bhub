@@ -380,7 +380,8 @@ export function keyLegends(group:T.Group){
   const c=d.c
   const mat=d.mesh.material as T.MeshBasicMaterial
   mat.transparent=true;mat.depthWrite=false
-  const rows=['1234567890−','QWERTYUIOP+','ASDFGHJKL •',' ZXCVBNM  ↵']
+  const rows=['1234567890−','QWERTYUIOP+','ASDFGHJKL •',' ZXCVBNM   ']
   for(let j=0;j<4;j++)for(let k=0;k<11;k++)font(c,rows[j][k],50+k*100,68+j*100,35,'#d8cbb2',520,'center',true)
+  font(c,'ENT',1050,368,31,'#d8cbb2',520,'center',true)
   d.texture.needsUpdate=true
 }

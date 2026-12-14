@@ -83,7 +83,7 @@ function failure(reason:unknown){
   status.textContent=errors.slice(0,5).join('\n')+(errors.length>5?'\nUse world:validate to see all errors.':'')
 }
 function back(){
-  bar.append(button('←  Worlds',()=>void showList()))
+  bar.append(button('Back to Worlds',()=>void showList()))
 }
 function row(name:string,sub:string){
   const line=element('div','','lib-row')
@@ -97,12 +97,12 @@ function revision(item:LibraryItem){
   return item.id+'  /  v'+item.version+'  ·  '+item.classification+'  ·  '+item.creator
 }
 function preview(item:WorldSummary){
-  const action=element('a','Development preview ↗','lib-preview')
+  const action=element('a','Development preview','lib-preview')
   action.rel='noopener noreferrer'
   action.target='_blank'
   action.href='/play/?preview='+encodeURIComponent(item.id)+'&content='+encodeURIComponent(item.digest)
   try{
-    if(localStorage.getItem(journeyKey(item.id,item.digest))!==null)action.textContent='Resume preview ↗'
+    if(localStorage.getItem(journeyKey(item.id,item.digest))!==null)action.textContent='Resume preview'
   }catch{}
   return action
 }
@@ -135,7 +135,7 @@ async function showList(message='',recent?:string){
   choose.id='select-package'
   const directory=button('Choose folder',()=>folder.click())
   directory.id='select-folder'
-  const gallery=element('a','Browse gallery ↗','lib-gallery')
+  const gallery=element('a','Browse gallery','lib-gallery')
   gallery.href='/#worlds'
   gallery.target='_blank'
   gallery.rel='noopener noreferrer'

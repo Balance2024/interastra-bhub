@@ -101,7 +101,7 @@ const html=`
       <output id="resolution" for="quality"></output>
       <label class="level motion"><span>Seat motion &amp; star trails</span><input type="range" id="motion" min="0" max="100"><output id="motionValue" for="motion"></output></label>
     </div>
-    <footer><a href='/'>Home</a><button id="manage-worlds">Worlds</button><a href="/credits.txt" target="_blank" rel="noopener">Credits &amp; sources ↗</a><button id="reset">Reset to Earth orbit</button></footer>
+    <footer><a href='/'>Home</a><button id="manage-worlds">Worlds</button><a href="/credits.txt" target="_blank" rel="noopener">Credits &amp; sources</a><button id="reset">Reset to Earth orbit</button></footer>
   </section>
   <div id="alertLine" role="status"></div>
 </dialog>`
@@ -214,19 +214,19 @@ export function panel({f,look,sound,settings,display,route,command,orient,reset,
           const estimate=eta(f,i,pct,response.level,response.pass)
           button.disabled=!estimate.valid
           button.querySelector('span')!.textContent=estimate.detail
-          button.querySelector('strong')!.textContent=estimate.when+(estimate.valid?'   →':'')
+          button.querySelector('strong')!.textContent=estimate.when
         }
       })
       dynamic=()=>{for(const act of actions)act()}
     }else if(i!==undefined){
       const button=document.createElement('button')
-      button.textContent='Preview '+bodies[i].name+'  →'
+      button.textContent='Preview '+bodies[i].name
       button.onclick=()=>{dismiss();route(i,100,response.level,false,response.pass)}
       const info=document.createElement('div')
       const fields=Array.from({length:3},()=>document.createElement('span'))
       info.append(...fields)
       q('facts').append(info)
-      if(f.anchor?.body===i)button.textContent='Change orbit  →'
+      if(f.anchor?.body===i)button.textContent='Change orbit'
       q('facts').append(button)
       dynamic=()=>almanac(f,i).forEach((value,j)=>{
         if(fields[j].textContent!==value)fields[j].textContent=value

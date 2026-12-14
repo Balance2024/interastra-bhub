@@ -74,7 +74,7 @@ function show(){
   list.replaceChildren(...(limited?results.slice(0,6):results).map(card))
   find('#empty').hidden=results.length>0
   more.hidden=!limited
-  more.textContent='Show all '+results.length+' worlds ↓'
+  more.textContent='Show all '+results.length+' worlds'
 }
 for(const button of filters)button.onclick=()=>{
   for(const b of filters)b.setAttribute('aria-pressed',String(b===button))

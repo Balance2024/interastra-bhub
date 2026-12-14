@@ -44,6 +44,7 @@ strong{color:#eee9e1;font-weight:500}
 .caption{font-size:13px;color:#aab3be;margin:15px 0 0}
 .slide{position:absolute;bottom:52px;right:0;gap:9px}
 .slide button,dialog form button{display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff5a;width:44px;height:44px;font-size:21px;line-height:1;background:#080b0f72}
+.slide button{width:auto;border-radius:24px;padding:0 17px;font:500 14px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#080b0fb8}
 .slide button:hover{border-color:var(--light)}
 #location{font:12px/1.4 ui-monospace,monospace;letter-spacing:.06em;margin-right:10px;text-shadow:0 2px 8px black}
 .chapter{border-top:1px solid var(--line);padding:clamp(66px,7.1vw,118px) 0;scroll-margin-top:0}
@@ -67,7 +68,6 @@ input::placeholder{color:#a9b2bd}
 .frame img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
 .world:hover img{transform:scale(1.045)}
 .world small{margin:21px 0 8px;letter-spacing:.105em;font-size:10px}
-.name:after{content:"↗";font:normal 21px/1.4 Arial;float:right;color:#e4d7c4}
 .tease{color:var(--muted);font-size:15px;margin-top:9px;max-width:95%;line-height:1.5}
 .more{text-align:center}
 .more button{margin-top:48px}
@@ -87,7 +87,10 @@ blockquote{border-left:2px solid var(--accent);padding:6px 0 6px 24px;margin:20p
 .milestones article+article{margin-top:38px}
 h3{margin-top:8px}
 details{border-bottom:1px solid var(--line)}
-summary{padding:16px 0}
+summary{padding:16px 0;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;line-height:1;color:var(--light)}
+details[open]>summary::after{content:"−"}
 details a[download]{display:block;margin:5px 0 15px}
 footer{gap:30px;flex-wrap:wrap;padding:36px 0 54px;border-top:1px solid var(--line);color:var(--muted)}
 footer a:first-child{margin-right:auto;color:var(--paper)}
@@ -113,7 +116,7 @@ dialog h2{font-size:42px}
  .cover{width:100%;top:82px;height:clamp(315px,79vw,480px);object-position:40% center;mask-image:none}
  .hero:after{background:linear-gradient(to bottom,#080b0f 85px,transparent 167px,transparent clamp(245px,62vw,400px),#080b0f clamp(398px,98vw,552px))}
  .intro{width:100%}h1{font-size:clamp(64px,15vw,94px);margin-bottom:20px}h1 br{display:block}
- .lede{max-width:490px}.slide{top:128px;bottom:auto;right:0;gap:6px}.slide button{width:38px;height:38px}
+ .lede{max-width:490px}.slide{top:122px;bottom:auto;right:0;gap:6px;max-width:100%}.slide button{flex:none;height:38px;padding:0 12px;font-size:13px}
  #location{background:#0008;padding:6px 10px;border-radius:18px;font-size:11px;margin-right:1px}
  .actions{gap:8px;margin-top:22px}.cta,.button{min-height:47px;padding:0 16px;gap:8px}
  .chapter,#worlds{padding:54px 0;border-top:1px solid var(--line)}

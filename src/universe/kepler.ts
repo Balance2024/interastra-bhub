@@ -27,7 +27,7 @@ export function kepler(o:Elements,epoch:number,mu:number){
   const period=orbitSeconds(mu,o.semiMajorKm),n=tau/period
   const start=o.epoch?instant(o.epoch):epoch
   const e=o.eccentricity??0,m0=(o.meanAnomalyDeg??0)*rad
-  // Right-handed ECLIPJ2000 (X,Y,Z) → Three (X,Z,-Y).
+  // Right-handed ECLIPJ2000 (X,Y,Z) to Three (X,Z,-Y).
   const rotation=turn(north,o.nodeDeg??0).multiply(turn(plusX,o.inclinationDeg??0)).multiply(turn(north,o.periapsisDeg??0))
   const a=plusX.clone().applyQuaternion(rotation).multiplyScalar(o.semiMajorKm)
   const b=new V(0,0,-1).applyQuaternion(rotation).multiplyScalar(o.semiMajorKm*Math.sqrt(1-e*e))

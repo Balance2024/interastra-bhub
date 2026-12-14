@@ -72,7 +72,7 @@ const html=`
       <button id="locate" title="Center on ship" aria-label="Center on ship"><svg viewBox="0 0 22 22" width="19" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6.8"/><path d="M11 0v6m0 10v6M0 11h6m10 0h6"/></svg><span>Center on ship</span></button>
       <button id="face" type="button" hidden><svg viewBox="0 0 26 20" width="24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M1 10Q13-5 25 10Q13 25 1 10Z"/><circle cx="13" cy="10" r="4.1"/></svg><span><span id="faceName"></span><small id="faceHint"></small></span></button>
       <button id="activeFlight" title="Show active flight" aria-label="Show active flight" hidden>
-        <svg viewBox="0 0 26 20" width="25" height="20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="4" cy="15" r="2.5"/><path d="M6 14C12 14 11 4 18 4h6m-5-3 5 3-5 4"/></svg>
+        <svg viewBox="0 0 26 20" width="25" height="20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="4" cy="15" r="2.5"/><path d="M6 14C12 14 11 4 18 4h1.5"/><circle cx="22" cy="4" r="2.5"/></svg>
         <span><span id="activeName"></span><small id="activeETA"></small></span>
       </button>
       <span id="boardtime"><span id="shipUtc"></span><small id="orbitData"></small></span><button class="dismiss" aria-label="Close map" title="Close  ·  Esc">×</button>

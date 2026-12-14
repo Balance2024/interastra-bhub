@@ -47,13 +47,11 @@ canvas{display:block}
 #space{position:fixed;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none}
 button{font:inherit;cursor:pointer;color:inherit;border:none;background:none}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
-#enter{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);display:flex;gap:26px;align-items:center;
-font-size:clamp(15px,1.024vw,20px);font-weight:480;letter-spacing:.035em;padding:1.06em 1.58em 1.06em 1.73em;border-radius:5px;color:#fff6e6;
+#enter{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);white-space:nowrap;
+font-size:clamp(15px,1.024vw,20px);font-weight:480;letter-spacing:.035em;padding:1.06em 1.73em;border-radius:5px;color:#fff6e6;
 border:1px solid #f6e1bc70;background:linear-gradient(#22242be8,#0b1018f8);box-shadow:0 7px 32px #01070c78,inset 0 0 0 3px #0a0e1466;
 backdrop-filter:blur(18px);transition:box-shadow .25s,border-color .25s}
-#enter svg{color:var(--amber);transition:transform .3s}
 #enter:hover{border-color:#ffd193;box-shadow:0 4px 28px #100e0d90,inset 0 0 32px #ffa45f24}
-#enter:hover svg{transform:translateX(4px)}
 #notice{position:fixed;top:7%;left:50%;transform:translateX(-50%);padding:10px 18px;color:#ffeed7;background:#04080ed9;box-shadow:0 4px 16px #04080e45;border-radius:4px;letter-spacing:.03em;font-size:15px;text-align:center;pointer-events:none}
 #notice:empty{display:none}
 #returnHint{position:fixed;bottom:calc(7% + env(safe-area-inset-bottom));width:100%;pointer-events:none;text-align:center;color:#fff3da;font-size:14px;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 0 12px #000;animation:cockpit-return 4s both}

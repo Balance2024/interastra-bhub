@@ -34,7 +34,10 @@
 #library .lib-empty{margin:0;padding:24px 0;text-align:center;border-block:1px solid #9ab3c02d}
 #library .lib-description{font-size:16px;color:#dee6ed}
 #library details{color:#b3cad8;border-top:1px solid #9ab3c02d;padding-top:15px}
-#library summary{cursor:pointer}
+#library summary{cursor:pointer;list-style:none}
+#library summary::-webkit-details-marker{display:none}
+#library summary::before{content:"+";display:inline-block;width:1.25em}
+#library details[open]>summary::before{content:"−"}
 #library img{display:block;object-fit:contain;max-height:205px;max-width:100%;border-radius:6px}
 #library dl{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;font-size:14px}
 #library dt{color:#98b0bd}#library dd{margin:0;user-select:text}

@@ -1,0 +1,18 @@
+# Public beta asset inventory
+
+Only the files listed by category below are distributed. The [full credits and license texts](public/credits.txt) ship with the game. Individual asset terms continue to apply alongside the MIT source license.
+
+| Files under `public/` | Source and scope |
+| --- | --- |
+| `insignia.svg` | Original Interastra artwork. The ship and flight deck are modelled in code. |
+| `maps/2k_*.jpg`, `maps/clouds.jpg` | [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Includes resized clouds. |
+| `maps/mdis-small.jpg` | Reduced Mercury colour composite. [USGS Astrogeology and NASA MESSENGER MDIS](https://astrogeology.usgs.gov/search/map/mercury_messenger_mdis_global_color_mosaic_665m), [USGS terms](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) and Solar System Scope detail. Adaptation under CC BY 4.0. |
+| `maps/blue/overview.jpg`, `maps/storm.gz` | NASA Earth Observatory [Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/) and two MODIS observations of Hurricane Isabel converted into synthetic weather fields. |
+| `maps/moon.jpg`, `maps/voyager.png` | NASA GSFC [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/) colour map and [Voyager 2 PPS](https://pds-rings.seti.org/voyager/pps/profiles.html) ring data resampled to an opacity texture. See the [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). |
+| `maps/hyg41.bin`, `maps/hyg-names.json` | Filtered, packed [HYG v4.1](https://github.com/astronexus/HYG-Database) star data by David Nash / Astronexus. Both adaptations retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). |
+| `maps/orbits.bin` | Interastra contributors’ compiled table of selected coefficients and quantized corrections from NASA/JPL ephemerides. [NAIF rules](https://naif.jpl.nasa.gov/naif/rules.html). Original kernels and toolkit are excluded. |
+| `views/*.jpg` | Rendered from the beta, using the original Meridian and the ship-relative and seated cameras. CC BY-SA 4.0 for the original contributions. Retain the underlying sky, map, world and source credits. |
+| `worlds/*.interastra` | Fifteen worlds. Original data and three authored maps are CC0 1.0. Each manifest contains its own credits. TRAPPIST-1 includes adapted measurements from [Agol et al. (2021)](https://doi.org/10.3847/PSJ/abd022), CC BY 4.0. |
+| `downloads/` | Creator 1.0.0 skill, standalone tools, source, evaluations, examples and checksums. See each archive's notices and the full examples NOTICE.md for individual attribution and exceptions. |
+
+The simulator uses Three.js, Astronomy Engine and Zod under their MIT notices. The audio mix uses Web Audio synthesis. Speech is optional and uses supported local device services. No recorded dialogue, sampled sound library, external voice model, third-party spacecraft, private project history or flight recording is included.

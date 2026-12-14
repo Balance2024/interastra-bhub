@@ -1,0 +1,70 @@
+import './style.css'
+import {status,failedGraphics,orbitProgress,progress} from './status.ts'
+import {orbitFile} from './orbitFile.ts'
+
+const worlds=document.getElementById('recover-worlds')!
+async function library(pick?:string){
+  try{
+    const {showLibrary}=await import('./library.ts')
+    showLibrary(pick)
+  }catch{
+    status('Cannot open the local world library. Check your connection and try again.',true)
+  }
+}
+worlds.onclick=()=>void library()
+
+// Exercise the actual canvas before loading the simulation. Three reuses the
+// same WebGL2 context. A failed start must never overwrite a saved journey.
+async function start(){
+  const query=new URLSearchParams(location.search)
+  const preview=query.has('preview')||query.has('development')
+  // A library link can be opened alongside a live flight. Even importing
+  // main.ts here would claim ownership of the pilot's Solar System journey.
+  if(!preview&&query.has('worlds')){
+    document.title='Worlds — Interastra'
+    status('Manage your local worlds here. You can close this tab when you’re done.')
+    document.getElementById('startup')!.setAttribute('aria-busy','false')
+    worlds.hidden=false
+    await library(query.get('worlds')||undefined)
+    return
+  }
+  const view=document.querySelector<HTMLCanvasElement>('#space')!
+  try{
+    if(!view.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})){
+      failedGraphics()
+      return
+    }
+  }catch{failedGraphics();return}
+  performance.mark('flight.webgl')
+  if(preview){
+    const controller=new AbortController()
+    const cancel=document.getElementById('cancel-start')!
+    cancel.onclick=()=>controller.abort()
+    cancel.hidden=false
+    progress(5,'Validating development preview…')
+    try{
+      const {launchPreview}=await import('./preview.ts')
+      await launchPreview(query,controller.signal)
+      progress(52,'Loading flight systems')
+    }catch(error){
+      const problem=controller.signal.aborted?'Preview cancelled.':
+        error instanceof Error?error.message.slice(0,440):'Cannot open the selected world.'
+      status(problem+' Saved flights are unchanged.',true)
+      worlds.hidden=query.has('development')
+      return
+    }finally{cancel.hidden=true}
+  }
+  try{
+    const series=preview?undefined:orbitFile(orbitProgress()).catch(()=>{throw Error('ephemeris')})
+    await Promise.all([series,import('./main.ts')])
+  }catch(e){
+    if(e instanceof Error&&/WebGL context/i.test(e.message)){failedGraphics();return}
+    if(e instanceof Error&&e.message==='ephemeris'){
+      status('The orbit data could not be loaded. Your saved flight is safe. Check your connection and try again.',true)
+      return
+    }
+    console.error(e)
+    status('The flight deck could not start. Check your connection and try again.',true)
+  }
+}
+void start()

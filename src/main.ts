@@ -1,0 +1,782 @@
+import {status,progress,flightReady} from './status.ts'
+import {watch} from './watch.ts'
+import * as T from 'three'
+import {Vector3 as V} from 'three'
+import {Flight,light,bodies} from './flight.ts'
+import {approachAttitude,orbitalAttitude,orbitLabel,orbitModes,type OrbitMode} from './orbitalAttitude.ts'
+import {blockedBy,chase,sight} from './pointing.ts'
+import {active,bodyIndex,center,epoch,session,spokenName,type Level} from './system.ts'
+import {journeyKey} from './universe/session.ts'
+import {boarding} from './boarding.ts'
+import {seatResponse} from './seat.ts'
+import {departureCourse,lastLook} from './departure.ts'
+import {driftFrame} from './passage.ts'
+import {narrate} from './narration.ts'
+import {graphics} from './graphics.ts'
+import {angles,initialPose} from './attitude.ts'
+import {navigation} from './map.ts'
+import {duration,speed} from './format.ts'
+import {audio,secondsSpoken,type Cue} from './sound.ts'
+import {panel,type Dialog} from './panel.ts'
+import type {Instruction} from './companion.ts'
+import type {Action,PanelState} from './deck.ts'
+
+const get=<E extends HTMLElement=HTMLElement>(id:string)=>document.querySelector<E>('#'+id)!
+const canvas=get<HTMLCanvasElement>('space'),enter=get<HTMLButtonElement>('enter'),notice=get('notice')
+const tip=document.createElement('div')
+tip.id='tooltip';tip.hidden=true;document.body.append(tip)
+let hover:Action|null=null,tipTimer=0
+const tips:Record<Action,string>={
+  view:'Exterior view',
+  orbit:'Orbital attitude   ·   O   ·   Horizon / Surface / Observation',
+  map:'Navigation   ·   N',terminal:'Flight computer   ·   Enter',help:'Pilot guide   ·   ?',
+  assist:'Toggle assistance   ·   V',brake:'Brake   ·   X',mute:'Toggle audio   ·   M',light:'Cabin lights   ·   L',
+  takeover:'Take over   ·   B',stick:'Take over   ·   Drag to steer',throttle:'Drag up or down   ·   Thrust',slower:'Reduce thrust   ·   −',faster:'Increase thrust   ·   +'
+}
+function tooltip(what:Action|null=null,x=0,y=0){
+  if(what===hover)return
+  clearTimeout(tipTimer);tip.hidden=true;hover=what
+  if(!what||settings.hidden)return
+  tipTimer=window.setTimeout(()=>{
+    tip.textContent=f.trip&&(what==='takeover'||what==='stick')?'Hold to take over   ·   B':
+      f.trip&&what==='assist'?'Take over first   ·   B':
+      what==='orbit'?tips.orbit.replace('Surface',orbitLabel('Surface',f.trip?.body??f.anchor?.body??f.nearest)):tips[what]
+    tip.hidden=false
+    tip.style.left=clamp(x-tip.offsetWidth*.5,12,innerWidth-12-tip.offsetWidth)+'px'
+    tip.style.top=(y>60?y-tip.offsetHeight-25:y+25)+'px'
+    tipTimer=window.setTimeout(()=>{tip.hidden=true},2400)
+  },560)
+}
+const storageKey=journeyKey(active.id,session?.digest)
+const sessionTag=get('session')
+const worldsButton=get<HTMLButtonElement>('worlds')
+let unreadableSave:string|undefined
+// Paint the stage before synchronous geometry and shader work occupies
+// the main thread. A hidden tab can continue without waiting for a repaint.
+function paintStage(value:number,line:string){
+  progress(value,line)
+  if(!document.hidden)return new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+}
+await paintStage(84,'Building the flight deck')
+const f=new Flight(),g=graphics(canvas,f),v=g.view
+const keys=new Set<string>(),ray=new T.Raycaster()
+const seat=seatResponse()
+const settings:PanelState={orbitMode:'Horizon',motion:1,setting:1,mute:false,hidden:false,lever:0,lights:1,steerX:0,steerY:0}
+let interrupted=false,ready=false,seatedOnce=false
+let arrivalTurn=false
+let departure:ReturnType<typeof departureCourse>|undefined
+let previousAge=0
+let started=false,tracking=!active.solar,free=false,announced=false,canSave=true
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const handheld=matchMedia('(pointer:coarse), (any-pointer:coarse) and (max-width:1180px)')
+const inception=f.t
+let trackingShot=true,following=false,customZoom=false,watching:number|undefined
+let lastSaved=0,stamp=Date.now(),since=performance.now(),noticeTimer=0
+const sound=audio(v,handheld.matches)
+settings.meter=sound.spectrum
+const dialog=panel({f,look:()=>g.space.camera.quaternion,sound,settings,command,display:g.display,orient,reset:resetFlight,save,route:chart,release:resetKeys})
+async function library(){
+  resetKeys()
+  if(dialog.isOpen())dialog.dismiss()
+  save()
+  try{(await import('./library.ts')).showLibrary()}
+  catch{message('World library unavailable  ·  Check the local server.',5500)}
+}
+get('manage-worlds').onclick=worldsButton.onclick=library
+let lastPhase='',wasFlying=false
+const manualSpeeds=[.001,.01,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
+const clamp=T.MathUtils.clamp
+const nav=navigation(f,g.space.tex,(engaged)=>{
+  resetKeys()
+  if(!engaged)sound.cue('close')
+  if(engaged){
+    arrivalTurn=true;watching=undefined;tracking=true;announced=false;wasFlying=true;free=false;sound.stopVoice();sound.cue('course')
+    const p=f.trip!
+    departure=departureCourse(p,g.attitude)
+    previousAge=0
+    const destination=spokenName(p.body)
+    sound.speak('Course confirmed for '+destination+'.'+(p.departure?' Preparing for departure.':''))
+    centerView(true,true)
+    message(bodies[f.trip!.body].name+'  ·  Autopilot engaged')
+    save()
+  }
+},click,i=>{
+  if(!f.anchor)return
+  free=false
+  tracking=true
+  arrivalTurn=false
+  watching=i
+  centerView(true,true)
+  const blocked=blockedBy(f.position,i,f.t)
+  const note=blocked===undefined?'Holding '+bodies[f.anchor.body].name+' orbit':'Behind '+bodies[blocked].name
+  message('Facing '+bodies[i].name+'  ·  '+note)
+  save()
+},{exterior:()=>toggle(false),toggleSound:()=>action('mute'),audio:sound.state})
+function click(which:Cue='key'){sound.activate();sound.cue(which)}
+function showDialog(which:Dialog,speak=false){
+  if(!v.inside&&which==='terminal')toggle(true)
+  dialog.show(which,speak)
+}
+let returning:{start:number,span:number,from:typeof v,resetOutside:boolean,keepDistance:boolean}|undefined
+const motionLevel=()=>reduced.matches?0:settings.motion
+function orbitAim(){
+  if(!f.anchor||watching!==undefined)return
+  return orbitalAttitude(f.anchor,f.t,settings.orbitMode,arrivalTurn,motionLevel())
+}
+function framing(){
+  const i=f.trip?.body??watching??f.anchor?.body??f.nearest
+  const pose=chase(f.position,i,f.t,f.trip?.destination.pass??(watching===undefined?f.anchor?.pass:undefined))
+  if(f.trip)driftFrame(pose,f.trip,f.t,motionLevel())
+  const orbit=orbitAim()
+  if(orbit)pose.elevation+=orbit.elevation
+  const d=settings.departure
+  if(d&&departure?.trip===f.trip){
+    const motion=motionLevel()
+    pose.az+=motion*(.41*d.alignment-.082*d.rush)
+    pose.elevation+=motion*(.136*d.alignment+.066*d.burn)
+    pose.bank-=motion*(.083*d.bank+.026*d.rush)
+    // Carry the rings through the shoulder view as the bow swings away.
+    // The camera remains on its ship-relative sphere. Dragging releases it.
+    const departing=departure?.trip.departure?.body
+    if(departing!==undefined&&bodies[departing].rings&&d.alignment>0){
+      const rings=center(departing,f.t).sub(f.position).normalize().applyQuaternion(g.attitude.clone().invert())
+      const keep=motion*d.alignment*T.MathUtils.smootherstep(-rings.z,-.14,.48)
+      const azimuth=Math.atan2(-rings.x,-rings.z)
+      pose.az=T.MathUtils.lerp(pose.az,.33+clamp(azimuth,-1.29,1.29),keep)
+      pose.elevation=T.MathUtils.lerp(pose.elevation,clamp(-Math.asin(rings.y)-.092,-.73,.73),keep)
+    }
+  }
+  return pose
+}
+function centerView(resetOutside=false,keepDistance=false){
+  if(v.inside)document.getElementById('returnHint')?.remove()
+  if(resetOutside){following=tracking;if(!keepDistance)customZoom=false}
+  const from={...v,az:Math.atan2(Math.sin(v.az),Math.cos(v.az))}
+  const span=resetOutside&&!v.inside?355+Math.abs(from.az)*159:228+Math.hypot(from.yaw,from.pitch)*126
+  returning={start:performance.now(),span,from,resetOutside,keepDistance}
+  if(reduced.matches)settleView(performance.now(),true)
+}
+function settleView(now:number,finish=false){
+  if(!returning)return
+  const {start,span,from,resetOutside,keepDistance}=returning
+  const a=finish?1:T.MathUtils.smootherstep(now-start,0,span)
+  v.yaw=from.yaw*(1-a);v.pitch=from.pitch*(1-a)
+  if(resetOutside){
+    const aim=following?framing():{az:0,bank:0,elevation:.18,shoulder:0}
+    v.shoulder=T.MathUtils.lerp(from.shoulder,aim.shoulder,a)
+    v.az=T.MathUtils.lerp(from.az,aim.az,a);v.bank=T.MathUtils.lerp(from.bank,aim.bank,a)
+    v.elevation=T.MathUtils.lerp(from.elevation,aim.elevation,a)
+    if(!keepDistance||!customZoom)v.distance=T.MathUtils.lerp(from.distance,following?55:43,a)
+  }
+  if(a===1){returning=undefined;save()}
+}
+function recenter(){
+  watching=undefined;free=false
+  if(f.trip||f.anchor)tracking=true
+  centerView(true)
+  save()
+}
+function orient(mode:OrbitMode){
+  settings.orbitMode=mode
+  click('switch')
+  if(started&&f.anchor){
+    arrivalTurn=false
+    watching=undefined;tracking=true;free=false
+    centerView(true,true)
+    message(bodies[f.anchor.body].name+'  ·  '+orbitLabel(mode,f.anchor.body)+'  ·  O to cycle',1950)
+  }else message('On arrival  ·  '+orbitLabel(mode,f.trip?.body??f.nearest),1850)
+  save()
+}
+function command(action:Instruction){
+  if(action==='recenter')recenter()
+  if(action==='dim'||action==='bright')settings.lights=action==='dim'?.25:1
+  if(action==='mute'||action==='unmute'){
+    settings.mute=action==='mute'
+    if(!settings.mute)sound.enable()
+  }
+  save()
+}
+function resetFlight(){
+  // Only an explicit, confirmed reset may replace an unreadable snapshot.
+  // Keep its bytes separately first so even this recovery is reversible.
+  if(!pilot.check())return
+  if(unreadableSave!==undefined)try{
+    if(localStorage.getItem(storageKey)!==unreadableSave){
+      message('Saved flight changed. Reload before resetting.',6500)
+      return
+    }
+    const backup='interastra.recovery.'+Date.now()+'.'+crypto.randomUUID()+'.'+storageKey
+    localStorage.setItem(backup,unreadableSave)
+    unreadableSave=undefined;canSave=true
+    get('save-problem').hidden=true
+  }catch{message('Could not protect the old save. Storage is unavailable.',6500);return}
+  // Reset may be confirmed from the guide before first boarding. The
+  // resulting cockpit must own the flight, inputs and save in that case too.
+  resetKeys()
+  started=true;enter.hidden=true;trackingShot=false
+  const fresh=new Flight()
+  f.restore(fresh.save(),0);stamp=(epoch+f.t)*1000
+  arrivalTurn=false
+  departure=undefined;settings.departure=undefined
+  watching=undefined;customZoom=following=tracking=wasFlying=announced=free=false
+  returning=undefined;v.yaw=v.pitch=v.shoulder=0;Object.assign(v,boarding(0));v.inside=true
+  sound.stopVoice();click('start')
+  settings.setting=1;settings.hidden=false
+  tracking=!active.solar
+  g.attitude.copy(tracking?guidance():initialPose(f.t).rotation)
+  save();message(bodies[active.home].name+'  ·  Orbit established')
+}
+function message(s:string,ms=2800){
+  window.clearTimeout(noticeTimer)
+  notice.textContent=s
+  if(ms>0)noticeTimer=window.setTimeout(()=>notice.textContent='',ms)
+}
+function endDrag(){drag=null;settings.takeover=0;canvas.style.cursor='grab'}
+function resetKeys(){tooltip();keys.clear();endDrag();settings.steerX=settings.steerY=0}
+function save(){
+  if(!started||!canSave||!pilot.check())return
+  try{
+    const data={flight:f.save(),attitude:g.attitude.toArray(),view:v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
+      watching:tracking&&f.anchor&&watching!==undefined?(active.solar?watching:bodies[watching].id):undefined,
+      preview:session?{name:active.name,version:session.world.version}:undefined,
+      departurePose:departure&&departure.trip===f.trip?departure.original.toArray():undefined,
+      setting:settings.setting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion}
+    localStorage.setItem(storageKey,JSON.stringify(data))
+    lastSaved=Date.now()
+  }catch{canSave=false;message('Storage unavailable  ·  Session only',5500)}
+}
+get('download-save').onclick=()=>{
+  if(unreadableSave===undefined)return
+  const link=document.createElement('a')
+  link.download='interastra-'+active.id+'-recovery.txt'
+  link.href=URL.createObjectURL(new Blob([unreadableSave],{type:'text/plain;charset=utf-8'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function restore(){
+  let raw:string|null
+  try{raw=localStorage.getItem(storageKey)}
+  catch{canSave=false;message('Storage unavailable  ·  Session only',10000);return}
+  if(raw===null)return
+  try{
+    const data=JSON.parse(raw)
+    const age=Date.now()/1000-epoch-data.flight.t
+    const watched=data.watching===undefined?undefined:active.solar?data.watching:bodyIndex(data.watching)
+    if(watched!==undefined&&(!Number.isInteger(watched)||!bodies[watched]))throw Error('Unknown tracked body')
+    if(!Array.isArray(data.attitude)||data.attitude.length!==4||!data.attitude.every(Number.isFinite)||
+      Math.abs(Math.hypot(...data.attitude)-1)>.001||
+      !data.view||typeof data.view.inside!=='boolean'||!['az','bank','elevation','distance','yaw','pitch'].every(k=>Number.isFinite(data.view[k]))||
+      data.view.distance<22||data.view.distance>116||Math.abs(data.view.elevation)>1.5||Math.abs(data.view.pitch)>1.1||
+      Math.abs(data.view.yaw)>Math.PI||Math.abs(data.view.az)>1e8||Math.abs(data.view.bank)>Math.PI||
+      !Number.isFinite(age)||age< -3||!f.restore(data.flight,Math.max(0,age)))throw Error()
+    g.attitude.fromArray(data.attitude).normalize()
+    tracking=!!f.trip||!!data.tracking&&!!f.anchor
+    const pose=data.departurePose
+    if(f.trip&&Array.isArray(pose)&&pose.length===4&&pose.every(Number.isFinite)&&Math.abs(Math.hypot(...pose)-1)<.001){
+      departure=departureCourse(f.trip,new T.Quaternion().fromArray(pose))
+      previousAge=f.t-f.trip.start
+      settings.departure=departure.sample(f.t,f.velocity.length())
+    }
+    if(orbitModes.includes(data.orbitMode))settings.orbitMode=data.orbitMode
+    arrivalTurn=!!f.trip||!!data.flight.trip||data.arrivalTurn===true
+    if(tracking&&f.anchor&&watched!==undefined)watching=watched
+    const {inside,yaw,pitch,az,elevation,distance,bank}=data.view
+    Object.assign(v,{inside,yaw,pitch,az,elevation,distance,bank})
+    customZoom=data.customZoom===true
+    following=tracking&&data.following===true
+    v.shoulder=0
+    if(Number.isFinite(data.motion))settings.motion=clamp(data.motion,0,1)
+    if(following)Object.assign(v,framing())
+    if(manualSpeeds.includes(data.setting))settings.setting=data.setting
+    settings.mute=!!data.mute;settings.lights=data.lights===.25?.25:1
+    g.display.set(data.quality)
+    if(data.audio){
+      const a=data.audio
+      if(Number.isFinite(a.level))sound.prefs.level=clamp(a.level,0,1)
+      if(typeof a.voice==='string'&&a.voice.length<=192)sound.prefs.voice=a.voice
+      for(const key of ['speech','music'] as const)if(typeof a[key]==='boolean')sound.prefs[key]=a[key]
+    }
+    announced=!!data.announced||f.approaching
+    wasFlying=!!f.trip
+    started=true
+    if(tracking)g.attitude.copy(guidance())
+    else if(data.flight.anchor)rotateOrbit(Math.max(0,age))
+    message((data.flight.ephemeris===undefined&&f.trip?'Course updated for JPL positions':'Flight restored')+'  ·  '+f.phase)
+  }catch{
+    unreadableSave=raw;canSave=false
+    get('save-problem').hidden=false
+    message('Save unavailable  ·  Original kept. Open ? for recovery. This flight is temporary.',12000)
+  }
+}
+let showedReturn=false,showedForward=false
+function away(){return v.inside&&(Math.abs(v.yaw)>.32||Math.abs(v.pitch)>.25)}
+function returnHint(){
+  if(!started||settings.hidden)return
+  if(v.inside){
+    if(!away()||showedForward)return
+    showedForward=true
+  }else{
+    if(!handheld.matches||showedReturn)return
+    showedReturn=true
+  }
+  document.getElementById('returnHint')?.remove()
+  const hint=document.createElement('div')
+  hint.id='returnHint'
+  hint.textContent=v.inside?(handheld.matches?'Tap to face forward':'Click or press R to face forward'):'Tap to return to cockpit'
+  document.body.append(hint)
+  window.setTimeout(()=>hint.remove(),4000)
+}
+function toggle(inside=!v.inside){
+  g.cut.begin(v.inside,!started)
+  v.inside=!started||inside
+  if(!started){
+    started=true;enter.hidden=true;click('start')
+    sound.speak('Welcome aboard. All systems ready.')
+  }else if(v.inside)click('switch')
+  sound.update(f,settings.power??0,settings.mute,settings.departure)
+  resetKeys()
+  document.getElementById('returnHint')?.remove()
+  returnHint()
+  trackingShot=false
+  save()
+}
+function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:string){
+  if(!v.inside||!started)toggle(true)
+  dialog.dismiss();click('open')
+  resetKeys()
+  nav.open(target,pct,altitude,turn,pass)
+}
+function manual(){
+  if(f.trip){
+    resetKeys()
+    free=false
+    if(v.inside)centerView()
+  }
+  departure=undefined;settings.departure=undefined
+  if(f.trip||f.anchor||f.stopping){f.takeOver();tracking=false;arrivalTurn=false;watching=undefined;sound.stopVoice();save()}
+}
+function adjust(sign:number){
+  click('throttle')
+  const index=manualSpeeds.indexOf(settings.setting)
+  settings.setting=manualSpeeds[clamp(index+sign,0,manualSpeeds.length-1)]
+  message('Manual thrust  ·  '+speed(settings.setting),1350)
+  save()
+}
+function locked(){
+  message(handheld.matches?'Autopilot  ·  Hold TAKE OVER':'Autopilot  ·  Press B to take over',1700)
+}
+function action(name:Action){
+  if(name==='assist'&&f.trip){locked();return}
+  g.cabin.actuate(name)
+  if(name==='view'){toggle();return}
+  if(name==='mute'){
+    const enable=settings.mute||!sound.prefs.level||(handheld.matches&&sound.state()!=='playing')
+    if(!handheld.matches)click('switch')
+    command(enable?'unmute':'mute')
+    sound.update(f,settings.power??0,settings.mute,settings.departure)
+    if(enable&&handheld.matches)sound.cue('soundCheck')
+    if(!handheld.matches||sound.state()==='failed')message(settings.mute?'Audio muted':sound.status())
+    return
+  }
+  if(name==='orbit'){
+    const next=f.anchor&&(!tracking||watching!==undefined)?settings.orbitMode:
+      orbitModes[(orbitModes.indexOf(settings.orbitMode)+1)%orbitModes.length]
+    orient(next)
+    return
+  }
+  if(!['throttle','faster','slower','map'].includes(name))click(name==='terminal'||name==='help'?'key':'switch')
+  switch(name){
+    case 'map':chart();break
+    case 'terminal':showDialog('terminal');break
+    case 'help':showDialog('help');break
+    case 'stick':case 'takeover':manual();sound.speak('Manual control.');message('Manual control  ·  '+(f.assist?'Assisted':'Drift'));break
+    case 'assist':manual();f.assist=!f.assist;sound.speak(f.assist?'Flight assistance on.':'Drift mode. Momentum retained.');message(f.assist?'Flight assistance on':'Drift  ·  Momentum retained');break
+    case 'brake':resetKeys();manual();f.brake();sound.cue('brake');sound.speak('Braking.');message('Braking');break
+    case 'light':settings.lights=settings.lights>.45?.25:1;message(settings.lights>.45?'Cabin lights on':'Cabin lights dimmed');break
+    case 'faster':case 'slower':adjust(name==='faster'?1:-1);break
+    case 'throttle':adjust(1);break
+  }
+  save()
+}
+const takeoverMs=750
+function gesture(hot:Action|null,button:number){
+  if(!v.inside)return 'orbit'
+  if(f.trip||free||button===2||hot==='map')return 'look'
+  if(hot==='throttle'||hot==='stick')return hot
+  if(hot)return 'key'
+  return f.anchor||away()?'look':'steer'
+}
+let drag:{x:number,y:number,lastX:number,lastY:number,id:number,button:number,hot:Action|null,
+  moved:boolean,sx:number,sy:number,viewTap:boolean,start:number,mode:ReturnType<typeof gesture>,hold:Flight['trip']}|null=null
+function updateHold(){
+  if(!drag?.hold)return
+  if(drag.hold!==f.trip){endDrag();return}
+  if(drag.moved)return
+  settings.takeover=Math.min(1,(performance.now()-drag.start)/takeoverMs)
+  if(settings.takeover>=1)action('takeover')
+}
+function pick(x:number,y:number):Action|null{
+  if(!v.inside)return null
+  ray.setFromCamera(new T.Vector2(x*2/innerWidth-1,1-y*2/innerHeight),g.eye)
+  const hit=ray.intersectObjects(g.cabin.targets,false)[0]
+  if(hit)return hit.object.userData.action
+  if(settings.touchAudio&&!settings.hidden)return ray.intersectObjects(g.cabin.touchTargets,false)[0]?.object.userData.action??null
+  return null
+}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onpointerleave=()=>tooltip()
+canvas.onpointerdown=e=>{
+  if(interrupted||!ready||nav.isOpen()||dialog.isOpen())return
+  if(e.pointerType==='touch'&&!e.isPrimary){endDrag();return}
+  if(drag)return
+  tooltip()
+  trackingShot=false;returning=undefined
+  canvas.setPointerCapture(e.pointerId)
+  const hot=pick(e.clientX,e.clientY)
+  // Choose the gesture once. Even if we arrive mid-swipe, a look can never
+  // turn into a steering command, or a short press into a takeover.
+  const viewTap=e.pointerType==='touch'&&started&&!hot&&(!v.inside||g.hitsGlass(ray))
+  const hold=e.button===0&&(hot==='takeover'||hot==='stick')?f.trip:null
+  drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,id:e.pointerId,button:e.button,hot,
+    moved:false,sx:0,sy:0,viewTap,start:performance.now(),hold,mode:gesture(hot,e.button)}
+}
+canvas.onpointermove=e=>{
+  if(nav.isOpen()||dialog.isOpen())return
+  if(!drag){
+    if(e.pointerType==='touch')return
+    const hit=pick(e.clientX,e.clientY)
+    canvas.style.cursor=hit?'pointer':'grab'
+    tooltip(hit,e.clientX,e.clientY)
+    return
+  }
+  if(e.pointerId!==drag.id)return
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>(e.pointerType==='touch'?10:4))drag.moved=true
+  if(!drag.moved)return
+  canvas.style.cursor='grabbing'
+  settings.takeover=0
+  // Safari can report zero movementX/Y for touch pointers. CSS coordinates
+  // work for touch, pen and mouse and include the initial tap tolerance.
+  const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY
+  drag.lastX=e.clientX;drag.lastY=e.clientY
+  if(drag.mode==='throttle'){
+    const change=Math.trunc((drag.y-e.clientY)/19)
+    if(change){adjust(change);drag.y-=change*19}
+  }else if(drag.mode==='stick'&&!f.trip){
+    tracking=false
+    const span=Math.max(56,innerHeight*.102)
+    drag.sx=clamp((e.clientX-drag.x)/span,-1,1)
+    drag.sy=clamp((e.clientY-drag.y)/span,-1,1)
+  }else if(drag.mode==='orbit'){
+    following=false
+    v.az-=dx*.005
+    v.elevation=clamp(v.elevation+dy*.005,-1.49,1.49)
+  }else if(drag.mode==='look'){
+    const gain=e.pointerType==='touch'?Math.PI/Math.min(innerWidth*1.12,660):.0045
+    const yaw=v.yaw+dx*gain
+    v.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw))
+    v.pitch=clamp(v.pitch+dy*Math.min(gain,.0045),-.86,.99)
+  }else if(drag.mode==='steer'&&!f.trip){
+    tracking=false
+    g.attitude.multiply(angles(-dx*.003,-dy*.003)).normalize()
+    settings.steerX=clamp(dx*.15,-1,1);settings.steerY=clamp(dy*.15,-1,1)
+  }
+}
+canvas.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=(e.pointerType==='touch'?10:4)
+  if(tap&&!drag.moved&&drag.button===0){
+    if(drag.hold){
+      updateHold()
+      if(drag)locked()
+    }else if(drag.hot)action(drag.hot)
+    else if(away())centerView()
+    else if(drag.viewTap&&performance.now()-drag.start<550)toggle()
+  }
+  if(drag?.moved){save();returnHint()}
+  endDrag()
+  canvas.style.cursor=pick(e.clientX,e.clientY)?'pointer':'grab'
+}
+canvas.onpointercancel=resetKeys
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)endDrag()}
+let wheel=0
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault()
+  if(nav.isOpen()||dialog.isOpen())return
+  if(!v.inside){customZoom=true;trackingShot=false;returning=undefined;v.distance=clamp(v.distance*Math.exp(e.deltaY*.001),23,115);save();return}
+  wheel+=e.deltaY
+  if(Math.abs(wheel)>=26){adjust(-Math.sign(wheel));wheel=0}
+},{passive:false})
+window.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')sound.activate()},true)
+// Touch browsers may grant playback only on release. Let the canvas handle
+// the sound key first so a locked context isn't resumed and instantly muted.
+window.addEventListener('touchend',e=>{
+  if(!started||interrupted||!ready)return
+  if(drag?.hot!=='mute'&&!(e.target instanceof Element&&e.target.closest('#chartSound')))sound.activate()
+},{passive:true})
+enter.onclick=()=>toggle(true)
+const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
+const flightKeys=['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
+window.addEventListener('keydown',e=>{
+  if(interrupted||!ready||e.metaKey||e.altKey||document.querySelector('#library[open]')||e.target===worldsButton&&['Enter','Space'].includes(e.code))return
+  sound.activate();tooltip()
+  if(dialog.isOpen()){if(e.code==='Escape'){e.preventDefault();dialog.dismiss()}return}
+  if(nav.isOpen()){if(!e.repeat||e.code.startsWith('Arrow'))nav.keyboard(e);return}
+  if(e.repeat)return
+  const k=e.code
+  if(k==='KeyN'){e.preventDefault();chart();return}
+  if(!started&&k==='Slash'){e.preventDefault();showDialog('help');return}
+  if(!started){if(k==='Enter'||k==='Space'||k==='KeyC'){e.preventDefault();toggle(true)}return}
+  if(k==='KeyT'){e.preventDefault();showDialog('terminal',true);return}
+  if(buttons[k]){e.preventDefault();action(buttons[k]);return}
+  if(k==='KeyC')toggle()
+  if(k==='KeyF'){
+    free=!free
+    if(free)message('Free look  ·  Drag to look around')
+    else{centerView();message(f.trip||f.anchor?'':'Steering on')}
+  }
+  if(k==='KeyH'){settings.hidden=!settings.hidden;sessionTag.hidden=active.solar||settings.hidden;notice.textContent=''}
+  if(k==='KeyR'||k==='Escape'){
+    recenter()
+  }
+  if(flightKeys.includes(k)){
+    e.preventDefault()
+    if(f.trip){if(!k.startsWith('Shift'))locked();return}
+    keys.add(k)
+  }
+})
+window.addEventListener('keyup',e=>{if(keys.delete(e.code))save()})
+window.addEventListener('blur',resetKeys)
+document.addEventListener('visibilitychange',()=>{
+  resetKeys()
+  if(document.hidden){save();dialog.stop();sound.stopVoice();sound.update(f,0,settings.mute)}
+  else if(!interrupted&&pilot.check()){
+    sound.foreground()
+    tick(performance.now(),true)
+  }
+})
+const lifetime=new AbortController()
+window.addEventListener('pagehide',e=>{
+  save()
+  if(e.persisted)return
+  interrupted=true
+  // Do not run graphics recovery for deliberately released contexts.
+  lifetime.abort()
+  sound.dispose()
+  nav.dispose()
+  g.dispose()
+})
+const held=(key:string)=>+(!f.trip&&keys.has(key))
+function rotateOrbit(dt:number){
+  const o=f.anchor
+  if(!o)return
+  const axis=new V().fromArray(o.radial).cross(new V().fromArray(o.tangent)).normalize()
+  const angle=Math.sqrt(bodies[o.body].mu/o.radius**3)*dt
+  g.attitude.premultiply(new T.Quaternion().setFromAxisAngle(axis,angle)).normalize()
+}
+function guidance(){
+  const i=f.trip?.body??watching??f.anchor?.body??f.nearest
+  const orbit=orbitAim()
+  if(orbit){
+    if(orbit.settled)arrivalTurn=false
+    return orbit.rotation
+  }
+  if(f.trip)return departure?.rotation(f.t,motionLevel())??approachAttitude(f.trip,f.position,f.t,settings.orbitMode,motionLevel())
+  return sight(f.position,i,f.t)
+}
+function updateDeparture(quiet:boolean){
+  const p=f.trip
+  if(!p||departure?.trip!==p){
+    departure=undefined;settings.departure=undefined
+    return
+  }
+  const d=settings.departure=departure.sample(f.t,f.velocity.length())
+  const now=f.t-p.start,last=previousAge
+  previousAge=now
+  if(!d){
+    if(now>=departure.finish)departure=undefined
+    return
+  }
+  if(quiet||document.hidden||f.approaching||dialog.isOpen()||nav.isOpen()||settings.hidden)return
+  const crossed=(at:number)=>last<at&&at<=now
+  if(departure.cruise&&crossed(departure.peak+.58)&&f.phase==='Cruise'){
+    const eta=duration(f.remaining)
+    message('Cruising velocity  ·  '+speed(f.velocity.length())+'  ·  '+eta+' to orbit',3600)
+    sound.speak('Cruising velocity established. '+narrate(eta)+' to '+bodies[p.body].name+' orbit.')
+  }else if(departure.hold&&crossed(departure.glance)&&v.inside&&departure.peak-now>4){
+    const view=lastLook(p,f.position,f.t,g.attitude)
+    if(view){
+      message(view.text,2600)
+      if(!sound.announcing&&!sound.reading)sound.speak(view.speech)
+    }
+  }
+}
+function tick(now:number,restoring=false){
+  const wall=Date.now(),dt=Math.max(0,(wall-stamp)/1000)
+  stamp=Math.max(stamp,wall)
+  const elapsed=Math.min(.08,Math.max(0,(now-since)/1000))
+  since=now
+  settleView(now)
+  const stick=!f.trip&&drag?.mode==='stick'&&drag.moved?drag:undefined
+  const roll=held('KeyQ')-held('KeyE')
+  const yaw=clamp(held('ArrowLeft')-held('ArrowRight')-(stick?.sx??0),-1,1)
+  const pitch=clamp(held('ArrowUp')-held('ArrowDown')-(stick?.sy??0),-1,1)
+  if(roll||yaw||pitch){
+    tracking=false
+    g.attitude.multiply(angles(yaw*elapsed*.69,pitch*elapsed*.69,roll*elapsed*.91)).normalize()
+  }
+  const thrust=new V(held('KeyD')-held('KeyA'),held('Space')-Math.max(held('ControlLeft'),held('ControlRight')),held('KeyS')-held('KeyW'))
+  if(thrust.lengthSq())manual()
+  const lever=clamp(-thrust.z,-1,1)
+  settings.lever+=(lever-settings.lever)*(1-Math.exp(-elapsed*9))
+  settings.steerX=T.MathUtils.damp(settings.steerX,-yaw,yaw?24:7,elapsed)
+  settings.steerY=T.MathUtils.damp(settings.steerY,-pitch,pitch?24:7,elapsed)
+  const power=settings.setting*((held('ShiftLeft')||held('ShiftRight'))?5:1)
+  thrust.setLength(Math.min(power,light)).applyQuaternion(g.attitude)
+  const oldPhase=f.phase,anchor=f.anchor
+  const stopping=f.stopping
+  f.step(dt,thrust)
+  updateHold()
+  updateDeparture(restoring||dt>1.5)
+  if(stopping&&!f.stopping&&!restoring)message(f.anchor?'Orbit stabilized':'Braking complete',1550)
+  settings.brake=f.stopping||f.phase==='Safety brake'||f.phase==='Braking'
+  if(!tracking||!f.anchor)watching=undefined
+  settings.aligned=tracking&&watching===undefined
+  settings.computer=watching!==undefined?'Facing '+bodies[watching].name+'   ·   R':undefined
+  if(tracking){
+    if(restoring||dt>4)g.attitude.copy(guidance())
+    else{
+      if(anchor&&f.anchor&&watching===undefined)rotateOrbit(dt)
+      const direction=guidance()
+      const error=g.attitude.angleTo(direction)
+      const guided=!!f.anchor&&watching===undefined
+      const blend=1-Math.exp(-elapsed*(f.trip?3.6:guided?2.05:2.6))
+      const rate=guided?(reduced.matches?.45:.79):1.42
+      g.attitude.slerp(direction,Math.min(blend,elapsed*rate/Math.max(error,1e-6)))
+    }
+  }else if(anchor&&f.anchor)rotateOrbit(dt)
+  if(!tracking)following=false
+  if(!following&&!returning)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
+  if(following&&!returning){
+    const target=framing(),a=restoring||dt>4||reduced.matches?1:1-Math.exp(-elapsed*5.3)
+    v.shoulder=T.MathUtils.lerp(v.shoulder,1,a)
+    v.az=T.MathUtils.lerp(v.az,target.az,a)
+    v.elevation=T.MathUtils.lerp(v.elevation,target.elevation,a)
+    v.bank=T.MathUtils.lerp(v.bank,target.bank,a)
+  }
+  if(f.trip&&!announced&&f.approaching){
+    announced=true
+    save()
+    if(!restoring&&dt<3&&!document.hidden){
+      const body=bodies[f.trip.body].name
+      message('Approaching '+body+'  ·  '+duration(f.remaining)+' to orbit',4400)
+      sound.cue('approach')
+      sound.speak('Approaching '+spokenName(f.trip.body)+'. '+secondsSpoken(f.remaining)+' to orbit.')
+    }
+  }
+  if(wasFlying&&!f.trip&&f.anchor){
+    if(!restoring&&dt<3&&!document.hidden){
+      sound.cue('orbit')
+      const i=f.anchor.body
+      sound.speak(bodies[i].id==='sol.moon'?'Lunar orbit established.':bodies[i].id==='sol.earth'?'Earth orbit established. Welcome home.':
+        bodies[i].id==='sol.sun'?'Solar orbit established.':bodies[i].name+' orbit established.')
+    }
+    message(bodies[f.anchor.body].name+'  ·  Orbit established  ·  '+orbitLabel(settings.orbitMode,f.anchor.body)+'  [O]')
+  }
+  if(oldPhase!=='Safety brake'&&f.phase==='Safety brake'){message('Safety brake  ·  Stabilizing');sound.cue('alert');if(!restoring&&dt<3)sound.speak('Safety brake engaged.')}
+  wasFlying=!!f.trip
+  if(wall-lastSaved>2300||lastPhase!==f.phase){lastPhase=f.phase;save()}
+}
+let lastScene=-Infinity
+let nextDraw=0
+function frame(now:number){
+  tick(now)
+  // Keep the flight clock and inputs at the browser cadence. Only pace drawing.
+  if(g.display.mode==='auto'){
+    const interval=1000/30
+    if(now+1<nextDraw)return
+    nextDraw=(now-nextDraw>=interval?now:nextDraw)+interval
+  }else nextDraw=0
+  if(!started&&trackingShot){
+    if(bodies[active.home].hole){
+      // A wider shoulder shot keeps both the silhouette and the ship in
+      // view. Stay on the same exterior rig, even at reduced motion.
+      const phase=reduced.matches?0:(f.t-inception)*.032
+      Object.assign(v,{az:.486+.068*Math.sin(phase),elevation:.056+.019*Math.sin(.76*phase),
+        bank:-.042+.057*Math.sin(.52*phase),distance:52+3*Math.cos(phase),shoulder:1.57})
+    }else if(!reduced.matches)Object.assign(v,boarding(f.t-inception))
+  }
+  const motion=motionLevel()
+  seat.sample(f,g.attitude,motion)
+  const d=settings.departure
+  g.space.setEffect(motion,(d?.rush??0)*motion,(d?.crest??0)*motion)
+  const drive=Math.max(Math.abs(settings.lever)*.76,seat.load,(d?.ignition??0)*.83,d?.burn??0)
+  settings.power=drive
+  sound.update(f,drive,settings.mute,d)
+  settings.touchAudio=handheld.matches?sound.state():undefined
+  dialog.draw(now)
+  g.cabin.update(settings,now,g.attitude)
+  const planning=nav.isOpen()
+  g.display.frame(now,document.hidden||g.cut.active||planning||dialog.isOpen(),g.loadClass)
+  if(!planning||g.cut.active||now-lastScene>=32){
+    lastScene=now
+    g.draw(settings.lights,drive,seat,d,motion)
+  }
+  nav.draw(now,seatedOnce)
+  if(!ready){
+    ready=true
+    enter.hidden=started
+    returnHint()
+    worldsButton.hidden=!active.solar
+    performance.mark('flight.frame')
+    flightReady()
+  }
+  if(!seatedOnce&&v.inside&&!g.cut.active){
+    seatedOnce=true;performance.mark('flight.seated')
+  }
+}
+const lost=new Set<HTMLCanvasElement>()
+function interrupt(reason:string,label?:string){
+  interrupted=true
+  resetKeys()
+  if(dialog.isOpen())dialog.dismiss()
+  if(nav.isOpen())nav.close()
+  sound.stopVoice()
+  sound.update(f,0,true)
+  save()
+  status(reason,true,label)
+}
+function failed(e:unknown){
+  console.error(e)
+  interrupt('The flight view stopped. Restart the flight deck to continue.')
+}
+for(const screen of [canvas,get<HTMLCanvasElement>('orrery')]){
+  screen.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();lost.add(screen)
+    interrupt('The graphics connection was interrupted. Waiting for the browser to restore it.')
+    if(screen===canvas)g.releaseBindings()
+    else nav.unbind()
+  },{signal:lifetime.signal})
+  screen.addEventListener('webglcontextrestored',()=>{
+    try{
+      if(screen===canvas)g.recover()
+      lost.delete(screen)
+      if(lost.size||!pilot.check())return
+      interrupted=false
+      tick(performance.now(),true)
+      save()
+      message('Graphics restored  ·  '+f.phase)
+      status('')
+      performance.mark('flight.recovered')
+    }catch(e){failed(e)}
+  },{signal:lifetime.signal})
+}
+function loop(now:number){
+  if(!interrupted)try{frame(now)}catch(e){failed(e)}
+  requestAnimationFrame(loop)
+}
+const pilot=watch(()=>interrupt('A newer tab has control of this flight.','Resume here'),
+  session?'interastra.owner.'+active.id+'.'+session.digest:undefined)
+restore()
+stamp=(epoch+f.t)*1000
+await paintStage(94,'Preparing the first view')
+requestAnimationFrame(loop)

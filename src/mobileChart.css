@@ -1,0 +1,231 @@
+/* Keep the desktop instrument's flex layout. Mobile uses the same route,
+   selects, planner and WebGL stage, arranged around the available glass. */
+#chart:not(.mobile) .handset{display:none}
+#chart:not(.mobile) :is(.route-summary,#timing),#chart:not(.custom,.mobile) .rail{display:contents}
+#chart:not(.custom,.mobile) .rail .destination{max-width:none;overflow:visible;flex:0 1 auto}
+#chart:not(.custom,.mobile) .rail .destination span:first-child{box-shadow:none}
+#chart:not(.mobile) .destination canvas{display:none}
+#chart.mobile{
+  --rim:0px;--amber:#ffca83;
+  inset:0;width:100%;height:100%;height:100dvh;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background:#080f16;border:0;border-radius:0;box-shadow:none;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none
+}
+body:has(#chart.mobile.expanded) #notice{top:calc(55px + env(safe-area-inset-top));font-size:12px}
+#chart.mobile .glass{
+  border-radius:0;box-shadow:none;display:grid;
+  grid-template-areas:'top' 'sky' 'index' 'plan';
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:52px minmax(0,1fr) 70px clamp(264px,36dvh,336px);
+  --border:1px solid #96b6cf29
+}
+#chart.mobile :is(.stud,.map-note,#boardtime,#locate span,.instrument-name span,.rule,#bodyFacts){display:none}
+#chart.mobile .plot{display:contents}
+#chart.mobile .sky{grid-area:sky;min-height:0;background:radial-gradient(ellipse at 46% 36%,#10213155,transparent 70%),linear-gradient(147deg,#08131e,#03080f)}
+#chart.mobile button{touch-action:manipulation}
+#chart.mobile button:active{filter:brightness(1.24)}
+#chart.mobile button:focus-visible{outline-offset:-3px}
+#chart.mobile .glass header{
+  grid-area:top;min-width:0;container:chart-head / inline-size;
+  height:auto;padding:0 8px;gap:6px;background:#0a131c
+}
+#chart.mobile .instrument-name{display:flex;min-width:0;flex:0 0 32px;justify-content:center}
+#chart.mobile .instrument-name img{display:block;width:29px;height:29px}
+#chart.mobile .modes{flex:none;border-color:#354654;border-radius:9px;background:#060d15}
+#chart.mobile .modes button{height:39px;padding-inline:14px;font-size:13px;font-weight:540}
+#chart.mobile .modes .active{background:#263541;box-shadow:inset 0 0 0 1px #526271;color:#fff2da;border-radius:8px}
+#chart.mobile :is(.dismiss,#locate,#face,#activeFlight){display:flex;justify-content:center;align-items:center;flex:none;width:44px;height:44px;padding:0;margin:0;color:#c0d2de}
+#chart.mobile #locate{margin-left:auto}
+#chart.mobile :is(#locate,#activeFlight,#face) svg{display:block;width:22px;height:22px;color:inherit}
+#chart.mobile :is(#face,#activeFlight){width:auto;min-width:44px;gap:6px;flex-shrink:1;max-width:150px}
+#chart.mobile :is(#face,#activeFlight)>span{min-width:0}
+#chart.mobile :is(#faceName,#faceHint,#activeName,#activeETA){display:block;overflow:hidden;text-overflow:ellipsis}
+#chart.mobile #activeFlight{color:var(--amber)}
+#chart.mobile .dismiss{font-size:30px;font-weight:300}
+@container chart-head (max-width:470px){
+  #chart.mobile .instrument-name,#chart.mobile :is(#face,#activeFlight)>span{display:none}
+  #chart.mobile .modes button{padding-inline:11px}
+}
+@container chart-head (max-width:338px){
+  #chart.mobile .modes button{padding-inline:9px;font-size:12px}
+  #chart.mobile #pair span{display:none}
+  #chart.mobile #pair::after{content:"Local"}
+}
+#chart.mobile .map-tools{display:flex;bottom:9px;right:10px;border-radius:10px;background:#101c27d9}
+#chart.mobile .map-tools button{padding:0;width:44px;height:42px;color:#cedee8;font-size:22px}
+#chart.mobile .map-tools .active{color:var(--amber)}
+#chart.mobile .label{font-size:13px;line-height:16px;padding:7px 11px;touch-action:none}
+#chart.mobile .flight-keys{position:absolute;bottom:9px;left:10px;display:flex;border:var(--border);border-radius:9px;background:#0d1722c9}
+#chart.mobile .flight-keys button{display:grid;place-items:center;height:42px;width:44px;padding:0;color:#adbfcb}
+#chart.mobile .flight-keys svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#chart.mobile #chartSound{border-left:var(--border);color:#ed9f73}
+#chart.mobile #chartSound[data-state=playing]{color:#d9bf93}
+#chart.mobile .gestures{position:absolute;bottom:23px;left:50%;transform:translateX(-50%);pointer-events:none;font-size:11px;color:#8aa0b1;display:flex;align-items:center;gap:7px;white-space:nowrap}
+#chart.mobile .gestures i{width:3px;height:3px;border-radius:50%;background:#7291a5}
+#chart.mobile .sky{container:sky / inline-size}
+@container sky (max-width:515px){#chart.mobile .gestures{display:none}}
+/* Destination browser. A native picker also gives direct access within
+   this chart to every destination, including long package catalogues. */
+#chart.mobile #index{
+  grid-area:index;display:flex;min-width:0;height:auto;overflow:hidden;
+  padding:0;background:#0c151e;border-block:var(--border)
+}
+#chart.mobile .catalog{
+  display:flex;align-items:center;flex-direction:column;justify-content:center;gap:6px;
+  width:50px;height:100%;margin:0;padding:0;border:0;border-right:var(--border);border-radius:0;
+  font-size:11px;color:#adc1d0;background:#121f2a
+}
+#chart.mobile .catalog::before{content:"";width:6px;height:6px;border-radius:1px;background:currentColor;box-shadow:9px 0,0 9px,9px 9px;margin:1px 9px 9px 0}
+#chart.mobile .catalog::after{display:none}
+#chart.mobile #catalog{font-size:16px}
+#chart.mobile .rail{
+  min-width:0;display:flex;justify-content:flex-start;position:relative;
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;scroll-snap-type:x proximity
+}
+#chart.mobile .rail::-webkit-scrollbar{display:none}
+#chart.mobile .destination{
+  position:relative;display:flex;flex-direction:column;justify-content:center;
+  gap:5px;min-width:70px;max-width:150px;flex:1 0 auto;
+  padding:3px 9px 0;font-size:12px;font-weight:490;line-height:15px;color:#bccfdd;
+  scroll-snap-align:center;border:0
+}
+#chart.mobile .destination.active{
+  color:#ffcf90;background:linear-gradient(#ffbd6410,#ffb75a1c);
+  box-shadow:inset 0 -2px #ffc677
+}
+#chart.mobile .destination span:first-child{
+  width:29px;height:29px;position:relative;display:block;background:radial-gradient(circle at 26% 26%,var(--planet),#000);
+  box-shadow:0 0 0 1px #8ebcde22,0 3px 8px #0006
+}
+#chart.mobile .destination canvas{width:100%;height:100%;display:block}
+#chart.mobile .destination .ringed::after{content:"";position:absolute;inset:33% -28%;border-radius:100%;border:2px solid #eddaabbd;border-top-color:transparent;transform:rotate(-23deg)}
+#chart.mobile .destination.active span:first-child{outline:1px solid #fbc883;outline-offset:2px;box-shadow:0 0 16px #f29f4b33}
+
+/* Flight plan. Keep course confirmation in a stationary, separate row. */
+#chart.mobile .plan{
+  grid-area:plan;min-width:0;width:auto;min-height:0;position:relative;container:mobile-plan / size;
+  padding:0 16px;overflow:hidden;display:flex;flex-direction:column;
+  background:linear-gradient(154deg,#14212d,#0b141d 68%);border:0
+}
+#chart.mobile .route-summary{
+  flex:1 1 auto;min-height:0;display:grid;align-content:center;align-items:center;position:relative;
+  grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:3px;padding:6px 0 9px
+}
+#chart.mobile .kicker,#chart.mobile .orbit-time{
+  color:#f2be78;font:600 10px/14px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+#chart.mobile #target{
+  grid-column:1;min-width:0;font-size:clamp(26px,10.6cqw,33px);line-height:1.12;
+  margin:0;padding:0;letter-spacing:-.038em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#chart.mobile #target.lengthy{font-size:20px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#chart.mobile #target.extended{font-size:16px}
+#chart.mobile #distance{grid-column:1/-1;grid-row:3;font-size:13px;line-height:18px;margin:0;color:#abc0d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:59px}
+#chart.mobile .orbit-time{grid-column:2;grid-row:1/3;align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;color:#9db5c7;letter-spacing:.08em}
+#chart.mobile .orbit-time strong{font:500 clamp(16px,6.4cqw,21px)/1.5 ui-monospace,monospace;color:#edf6ff;letter-spacing:-.03em;text-transform:none}
+#chart.mobile #details{position:relative;grid-column:2;grid-row:3;font-size:13px;color:#ffcc87;justify-self:end;padding:0 2px 0 8px;line-height:18px}
+#chart.mobile #details::before{content:"";position:absolute;inset:-21px 0 -4px}
+#chart.mobile #details span{padding-left:3px;font-size:18px;vertical-align:-1px}
+#chart.mobile .route-control{
+  display:flex;align-items:center;gap:9px;position:relative;width:100%;margin:0;
+  padding:0;flex:none;height:clamp(43px,15.3cqh,56px);color:#b8cbd9;font:450 14px/1.2 system-ui,sans-serif;
+  border-top:var(--border);text-align:left
+}
+#chart.mobile .route-control svg{flex:none;color:#8eaabe}
+#chart.mobile .route-control span{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f2f6fa;padding-right:20px;font-weight:510}
+#chart.mobile .route-control::after{
+  content:"";pointer-events:none;position:absolute;right:4px;top:50%;bottom:auto;width:6px;height:6px;
+  border:solid var(--amber);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg)
+}
+#chart.mobile #editSpeed::after{transform:translateY(-50%) rotate(-45deg)}
+#chart.mobile .route-control select{position:absolute;opacity:0;inset:0;width:100%;height:100%;font-size:16px}
+#chart.mobile .route-control:focus-within{outline:2px solid var(--amber)}
+#chart.mobile #planhint{font-size:12px;line-height:1.3;margin:0;padding-top:6px;color:#9eb4c6;flex:none}
+#chart.mobile.invalid #planhint,#chart.mobile.replacing .kicker{color:var(--amber)}
+#chart.mobile :is(#engage,#doneTiming){
+  flex:none;width:100%;height:clamp(44px,14.5cqh,54px);padding:0 17px;margin:10px 0 12px;
+  border-radius:10px;font-size:16px;font-weight:590
+}
+#chart.mobile #doneTiming{color:var(--amber);background:#192939;border:1px solid #405467}
+#chart.mobile:not(.editing) :is(#timing,#doneTiming),#chart.mobile.editing :is(.route-summary,.route-control,#engage){display:none}
+#chart.mobile.editing #timing{display:flex;flex-direction:column;overflow-y:auto;flex:1;min-height:0;padding:9px 2px 0}
+#chart.mobile #timingTitle{font-size:17px;font-weight:550;padding:0 0 10px;overflow-wrap:anywhere;color:#ffd595}
+#chart.mobile #timing label{font-size:14px}
+#chart.mobile #limit{height:40px;margin:0;touch-action:pan-y}
+#chart.mobile #limit::-webkit-slider-thumb{width:21px;height:21px}
+#chart.mobile .presets button{height:42px;font-size:14px;border-radius:8px}
+#chart.mobile .metrics{margin:12px 0 0;gap:7px}
+#chart.mobile .profile{display:flex;min-height:57px;max-height:128px;margin-top:8px}
+#chart.mobile #profileCaption{font-size:11px}
+@container mobile-plan (max-height:355px){
+  #chart.mobile:not(.invalid,.editing) #planhint{display:none}
+  #chart.mobile .route-control{height:clamp(42px,15cqh,48px)}
+  #chart.mobile :is(#engage,#doneTiming){margin:6px 0 10px}
+  #chart.mobile .route-summary{row-gap:1px;padding-block:5px}
+  #chart.mobile.invalid .route-summary{padding-block:2px}
+  #chart.mobile #planhint{padding-top:2px}
+  #chart.mobile .profile{min-height:46px;margin-top:4px}
+  #chart.mobile #limit{height:36px}
+  #chart.mobile #timingTitle{font-size:14px;padding-bottom:5px}
+  #chart.mobile .metrics{margin-top:8px;gap:4px}
+}
+@container mobile-plan (max-height:328px){
+  #chart.mobile.editing #planhint{display:none}
+  #chart.mobile.editing #timing{padding-top:6px}
+}
+@container mobile-plan (max-height:300px){
+  #chart.mobile .route-control{height:42px}
+  #chart.mobile #target{font-size:25px}
+  #chart.mobile .route-summary{row-gap:1px}
+  #chart.mobile.invalid #distance{display:none}
+  #chart.mobile.invalid #details{grid-row:1/3;align-self:center}
+  #chart.mobile.invalid .orbit-time{display:none}
+  #chart.mobile.invalid .kicker{grid-column:1;grid-row:1}
+  #chart.mobile #target.lengthy{font-size:15px;-webkit-line-clamp:1}
+  #chart.mobile #planhint{font-size:11px}
+  #chart.mobile #timingTitle{display:none}
+}
+@container mobile-plan (max-width:277px){
+  #chart.mobile .route-control{gap:6px;font-size:13px}
+  #chart.mobile .route-control svg{width:17px}
+  #chart.mobile .route-control span{padding-right:19px}
+  #chart.mobile #orbitValue.wide{font-size:12px;letter-spacing:-.025em}
+  #chart.mobile #distance{font-size:12px}
+  #chart.mobile .orbit-time strong{font-size:16px}
+  #chart.mobile #eta.tomorrow{font-size:11px}
+}
+@container mobile-plan (max-height:259px){
+  #chart.mobile .route-control{height:39px}
+  #chart.mobile .route-summary{padding:0}
+  #chart.mobile #target{font-size:21px}
+  #chart.mobile .profile{min-height:38px}
+  #chart.mobile #limit{height:30px}
+  #chart.mobile .metrics{gap:2px}
+  #chart.mobile .metrics>div{font-size:12px}
+  #chart.mobile :is(#engage,#doneTiming){margin:3px 0 6px}
+}
+@container mobile-plan (min-height:575px){
+  #chart.mobile:not(.editing) #timing{display:flex;flex-direction:column}
+  #chart.mobile :is(#details,#editSpeed,#timingTitle){display:none}
+  #chart.mobile .route-summary{max-height:160px}
+  #chart.mobile .metrics>div:nth-child(2){display:none}
+  #chart.mobile .profile{flex:auto;height:clamp(57px,16cqh,128px);margin-block:18px}
+  #chart.mobile #planhint{margin-bottom:auto}
+}
+@media (orientation:portrait) and (min-height:680px){
+  #chart.mobile.editing .glass{grid-template-rows:52px minmax(0,1fr) 70px 336px}
+}
+@media (orientation:landscape) and (min-width:520px){
+  #chart.mobile .glass{
+    grid-template-areas:'top plan' 'sky plan' 'index plan';
+    grid-template-columns:minmax(0,1fr) clamp(258px,36vw,380px);
+    grid-template-rows:52px minmax(0,1fr) 70px
+  }
+  #chart.mobile .plan{border-left:var(--border);padding-inline:clamp(12px,2vw,22px)}
+}
+@media(max-height:355px){
+  #chart.mobile .glass{grid-template-rows:46px minmax(0,1fr) 58px}
+  #chart.mobile .destination span:first-child{width:24px;height:24px}
+  #chart.mobile .destination{gap:3px}
+}

@@ -1,0 +1,245 @@
+[
+  {
+    "name": "Earth",
+    "notes": [
+      {
+        "keywords": "ocean water glint blue marble coverage reflective",
+        "text": "Oceans cover about 71% of Earth. Near sunrise, patches of open water catch the Sun like angled mirrors. The moving highlight is a reflection from ripples on the sea."
+      },
+      {
+        "keywords": "air atmosphere nitrogen oxygen pressure sky sunrise sunset red blue colors colours scattering horizon rim limb orange yellow sunset",
+        "text": "Air near sea level is about 78% nitrogen and 21% oxygen. Air scatters short blue wavelengths more strongly. The long path through air at sunrise leaves the direct light rich in red and orange."
+      },
+      {
+        "keywords": "aurora auroras auroral green northern southern lights polar curtain",
+        "text": "Charged particles guided by Earth’s magnetic field strike gas high in the atmosphere. Excited oxygen can glow green. From orbit you can see the curtains forming part of an oval around a magnetic pole."
+      },
+      {
+        "keywords": "storm cyclone hurricane eye clouds weather real satellite Isabel",
+        "text": "The opening storm is an artistic weather simulation built from two observations of Hurricane Isabel. The dense ring of clouds around the clear eye is the eyewall. The clouds here do not track today’s weather."
+      },
+      {
+        "keywords": "cities city urban lights dark night roads dubai nile coast",
+        "text": "The warm threads on the night side follow measured patterns of artificial lighting. The game uses a 2016 satellite mosaic, so familiar coastlines can be easier to recognise than new districts."
+      },
+      {
+        "keywords": "eclipse earthshine moon red sunlight copper shadow umbra",
+        "text": "During a lunar eclipse Earth blocks direct sunlight at the Moon. A little red light bends through Earth’s air and reaches the shadow. From the Moon, a glowing ring of sunrises and sunsets would surround Earth."
+      }
+    ]
+  },
+  {
+    "name": "Moon",
+    "notes": [
+      {
+        "keywords": "mare maria seas craters dark patches black grey plains lava highlands basalt look like",
+        "text": "Dark plains on the Moon are called maria. Ancient lava flooded large impact basins and cooled into dark rock. The lighter highlands preserve many more craters."
+      },
+      {
+        "keywords": "near far side spins faces synchronous rotates tidal lock dark permanently faces face locked",
+        "text": "The Moon turns once as it orbits Earth once. That synchronisation keeps nearly the same side facing Earth. Sunlight reaches both the near side and the far side over a lunar month."
+      },
+      {
+        "keywords": "earthshine crescent glow light reflection",
+        "text": "Sunlight reflected from Earth lights the night side of the Moon. Look inside a thin crescent for the much fainter outline of the rest of the lunar disc."
+      },
+      {
+        "keywords": "earthrise rise rises horizon reveal",
+        "text": "As we orbit the Moon, its horizon can move across Earth and then reveal it again. On much of the lunar near side, a person standing on the ground would see Earth almost stationary in the sky."
+      },
+      {
+        "keywords": "tycho rays terminator shadows relief terrain mountains craters light",
+        "text": "Tycho is a bright impact crater in the southern highlands. The rays around it are material thrown out by the impact. Low Sun near the boundary of day and night makes crater relief easier to see."
+      },
+      {
+        "keywords": "phase phases waxing waning new full sunlight",
+        "text": "The Sun lights roughly half of the Moon at once. The portion of that bright hemisphere we see changes with our position. Earth’s shadow only causes a darkening during a lunar eclipse."
+      }
+    ]
+  },
+  {
+    "name": "Sun",
+    "notes": [
+      {
+        "keywords": "fusion hydrogen helium star shine energy core light",
+        "text": "In the Sun’s core, hydrogen nuclei combine to form helium. The energy released by fusion travels outward through the deep interior before escaping as light from the photosphere."
+      },
+      {
+        "keywords": "sunspots spots dark black cool magnetic temperature surface",
+        "text": "Sunspots look dark because concentrated magnetic fields inhibit the flow of heat to the surface. They are cooler than the surrounding photosphere and would still glow brightly on their own."
+      },
+      {
+        "keywords": "prominence prominences loops plasma field arch magnetic flare",
+        "text": "Loops above the solar limb trace magnetic fields that guide hot plasma. The game animates these arches and sunspots procedurally, so they can differ from the real Sun today."
+      },
+      {
+        "keywords": "photosphere surface grains granules texture solid gas atmosphere",
+        "text": "The visible surface of the Sun is a layer of glowing gas called the photosphere. Granules form where hot plasma rises, sheds energy and sinks at the cooler edges."
+      }
+    ]
+  },
+  {
+    "name": "Mercury",
+    "notes": [
+      {
+        "keywords": "orbit year spin day rotates sunrise twice close speed slow",
+        "text": "Mercury circles the Sun in about 88 Earth days. It turns three times for every two orbits, so one sunrise to the next takes about 176 Earth days."
+      },
+      {
+        "keywords": "heat hot temperature atmosphere cold night ice poles",
+        "text": "Mercury has a very thin exosphere. Its dayside can reach about 430°C, while the nightside can fall to about −180°C. Some permanently shaded polar craters hold water ice."
+      },
+      {
+        "keywords": "caloris basin craters size rays impact scars white lines",
+        "text": "An impact carved the Caloris basin, about 1,550 km across. Bright streaks around younger craters show where impacts sprayed crushed rock over the older surface."
+      }
+    ]
+  },
+  {
+    "name": "Venus",
+    "notes": [
+      {
+        "keywords": "warm greenhouse hot temperature hotter atmosphere clouds carbon pressure rain acid",
+        "text": "Venus has a dense atmosphere rich in carbon dioxide. Its strong greenhouse effect makes the surface even hotter than Mercury’s. Clouds of sulfuric acid hide the ground from visible light."
+      },
+      {
+        "keywords": "backward backwards slow spin rotation rotates retrograde direction day year east west",
+        "text": "Venus turns in the opposite direction to Earth. One rotation relative to the stars takes about 243 Earth days, longer than its year of about 225 Earth days. The Sun would rise in the west."
+      },
+      {
+        "keywords": "sister twin size compare Earth rocky solid ground",
+        "text": "Venus is close to Earth in size, with a metallic core beneath a rocky mantle and crust. The bright cloud deck conceals a landscape of broad plains, mountains and volcanoes."
+      }
+    ]
+  },
+  {
+    "name": "Mars",
+    "notes": [
+      {
+        "keywords": "rust red colour color orange dust iron pink sky",
+        "text": "Iron minerals in Martian rocks and dust have oxidised. Fine rusty dust spreads across the planet and hangs in the thin air. Look past the red tint for tan plains and dark volcanic rock."
+      },
+      {
+        "keywords": "olympus mons volcano tallest biggest largest mountain peak",
+        "text": "Olympus Mons is the largest volcano in the Solar System. Its slopes spread far across the plains around a broad summit with overlapping collapse pits."
+      },
+      {
+        "keywords": "valles marineris canyon canyons valley deep length",
+        "text": "Valles Marineris is a system of canyons about 4,000 km long. The dark floor and sunlit scarps are easiest to distinguish where the Sun is low."
+      },
+      {
+        "keywords": "water ice polar caps atmosphere cold climate air",
+        "text": "Mars has a thin atmosphere dominated by carbon dioxide. Water ice survives at the poles and underground. Seasonal frost of frozen carbon dioxide grows and retreats as the poles alternate in sunlight."
+      },
+      {
+        "keywords": "moon moons phobos deimos",
+        "text": "Mars has two small moons, Phobos and Deimos. Their irregular shapes are very different from the almost round silhouette of Earth’s Moon. They are outside the game’s navigation chart."
+      }
+    ]
+  },
+  {
+    "name": "Jupiter",
+    "notes": [
+      {
+        "keywords": "spot red storm hurricane deep depth winds size",
+        "text": "Jupiter’s Great Red Spot is a vast rotating storm south of the equator. Measurements by Juno place its base hundreds of kilometres below the visible clouds. Its exact colour and size change over time."
+      },
+      {
+        "keywords": "stripes bands clouds belts zones jets weather white brown gaseous surface",
+        "text": "Eastward and westward winds separate Jupiter’s clouds into bands. The pale stripes are zones and the darker ones are belts. Look along their edges for smaller swirls."
+      },
+      {
+        "keywords": "solid rock gas surface ground gravity pressure composition landing mass core",
+        "text": "Jupiter is made mostly of hydrogen and helium. Going deeper, pressure turns hydrogen into fluid and eventually a metallic form that conducts electricity. There is no clear solid surface like Earth’s."
+      },
+      {
+        "keywords": "polar poles cyclone cyclones magnetic aurora polygon",
+        "text": "Juno found giant cyclones arranged around each pole of Jupiter. In the north a central cyclone has eight neighbours. The planet’s strong magnetic field also powers bright auroras."
+      }
+    ]
+  },
+  {
+    "name": "Saturn",
+    "notes": [
+      {
+        "keywords": "material made ice composition rocks rings age particles pieces water thickness thin flat wide plane edge",
+        "text": "Countless pieces of mostly water ice orbit Saturn independently. The main rings spread over tens of thousands of kilometres, yet are typically only about ten metres thick. Seen edge on, they can almost disappear."
+      },
+      {
+        "keywords": "gap gaps divisions division cassini mimas empty resonance moons split lanes space bands stripes rings gravity",
+        "text": "Repeated tugs from moons disturb ring particles whose orbital periods line up with theirs. Mimas helps maintain the sharp outer edge of the B ring beside the Cassini Division. Even a dark gap can hold faint ringlets."
+      },
+      {
+        "keywords": "shadow shadows tilt darkness light glow orientation seasons ring plane equinox",
+        "text": "A dark arc across the rings can be Saturn’s shadow. A narrow stripe across the planet can be the rings’ shadow. As the Sun moves above and below the ring plane over Saturn’s year, the shape of each shadow changes."
+      },
+      {
+        "keywords": "hexagon north pole polar storm winds six sides shape atmosphere weather",
+        "text": "A jet stream around Saturn’s north pole traces six sides around a central storm. The hexagon is an atmospheric flow pattern. The game places a simulated jet on the rotating north pole."
+      },
+      {
+        "keywords": "planet wind fast spin density gas surface liquid solid cloud",
+        "text": "Saturn is a gas giant dominated by hydrogen and helium. Its rapid spin makes the equator bulge. Broad bands of high clouds move above an interior that grows denser with depth."
+      }
+    ]
+  },
+  {
+    "name": "Uranus",
+    "notes": [
+      {
+        "keywords": "tilt angle sideways spin rotate axis season seasons summer winter pole",
+        "text": "Uranus has an axial tilt of about 98°. For part of its 84-year orbit a pole points almost straight at the Sun while the other endures a long winter. A past impact is one possible explanation for the tilt."
+      },
+      {
+        "keywords": "blue green colour color pale methane hydrogen haze atmosphere teal",
+        "text": "Methane in the atmosphere absorbs red light. The remaining reflected light gives Uranus its pale blue-green colour. A layer of haze softens the contrast of its bands."
+      },
+      {
+        "keywords": "ice giant surface ground solid water rock core",
+        "text": "Uranus is an ice giant. Here the word ice refers to substances such as water, methane and ammonia. Deep inside the planet, much of this material is hot and compressed into a dense fluid."
+      }
+    ]
+  },
+  {
+    "name": "Neptune",
+    "notes": [
+      {
+        "keywords": "winds storms spot dark weather cloud clouds fast speed",
+        "text": "Neptune has the fastest planetary winds in the Solar System. High clouds race over darker storm systems. Individual dark vortices can fade as new ones form elsewhere."
+      },
+      {
+        "keywords": "colour color blue methane light pale uranus contrast atmosphere",
+        "text": "Methane absorbs red light in Neptune’s atmosphere. Its natural colour is a little bluer than Uranus, and much paler than in some early high-contrast Voyager pictures."
+      },
+      {
+        "keywords": "orbit year distance slow sun far light outer cold",
+        "text": "Neptune takes about 165 Earth years to complete an orbit. It is about 30 times as far from the Sun as Earth, so the sunlight there is roughly 900 times weaker."
+      },
+      {
+        "keywords": "surface land rock ice giant gas water liquid interior",
+        "text": "The atmosphere of Neptune merges into a hot, dense interior rich in water, ammonia and methane. There is no sharp boundary where a solid planetary surface begins."
+      }
+    ]
+  },
+  {
+    "name": "Flight",
+    "notes": [
+      {
+        "keywords": "microgravity weightless weightlessness float floating fall falling orbit zero gravity",
+        "text": "A ship in a circular orbit is in continuous free fall. Its sideways velocity carries it around the world as gravity bends its path. Loose objects float because they fall with the ship."
+      },
+      {
+        "keywords": "vacuum sky black dark stars atmosphere blue sunlight",
+        "text": "From Earth’s surface we see sunlight scattered by air. Beyond the atmosphere there is very little to scatter sunlight into your eyes. The sky between stars can look black even while the cabin is flooded with sunlight."
+      },
+      {
+        "keywords": "speed limit light speed relativity realistic physical possible time dilation",
+        "text": "The game uses the real speed of light as its ceiling. Its drive and acceleration are fictional. A real massive ship cannot reach light speed. The game keeps one clock and omits time dilation and relativistic optical effects."
+      },
+      {
+        "keywords": "streak streaks stars moving motion stationary distant parallax",
+        "text": "Even light takes years to reach the nearest stars beyond the Sun. Across our Solar System, the change in their direction is tiny. This simulation fixes the stars on the sky and shows motion by the changing view of nearby worlds."
+      }
+    ]
+  }
+]

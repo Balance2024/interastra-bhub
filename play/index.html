@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03060a">
+  <meta name="description" content="Between the stars. Real-time flight and locally installed worlds.">
+  <link rel="icon" type="image/svg+xml" href="/insignia.svg">
+  <title>Interastra</title>
+</head>
+<body>
+  <canvas id="space" aria-label="Flight view"></canvas>
+  <button id="enter" hidden>Enter Cockpit <svg width="20" height="14" viewBox="0 0 20 14" stroke="currentColor" fill="none" aria-hidden="true"><path d="M0 7h19m-6-6 6 6-6 6"/></svg></button>
+  <button id="worlds" hidden>Worlds</button>
+  <div id="session" hidden></div>
+  <div id="notice" role="status"></div>
+  <section id="startup" aria-busy="true" aria-label="Flight status">
+    <div class="flight-mark">
+      <svg width="76" height="76" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="17" stroke="#f5e6ce" stroke-width="1.5"/>
+        <ellipse cx="32" cy="32" rx="29" ry="6" stroke="#e9ac69" stroke-width="1.3" transform="rotate(-31 32 32)"/>
+        <circle cx="50" cy="16" r="2.7" fill="#ffbe72"/>
+      </svg>
+      Interastra
+    </div>
+    <div id="flight-load">
+      <div class="load-heading">
+        <div role="status" id="status-line">Starting the flight deck</div>
+        <span id="load-percent" aria-hidden="true">0%</span>
+      </div>
+      <progress id="load-progress" value="0" max="100" aria-label="Loading flight deck"></progress>
+      <div class="load-detail"><span id="load-size"></span><span id="load-time"></span></div>
+    </div>
+    <button id="retry" hidden>Try again</button>
+    <button id="cancel-start" hidden>Cancel</button>
+    <button id="recover-worlds" hidden>Open world library</button>
+    <noscript>Enable JavaScript to fly Interastra.</noscript>
+  </section>
+  <script type="module" src="/src/boot.ts"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Interastra
+
+[Play in a browser](https://interastra.online/play/) · [Explore 15 worlds](https://interastra.online/#worlds) · [Get Creator](https://interastra.online/#create) · [Submit a world](CONTRIBUTING.md)
+
+![Meridian leaving the sunlit side of Earth](public/views/earth.jpg)
+
+Interastra is an open-source, real-time space simulator. You fly Meridian, a civilian exploration ship. Set a course on the cockpit map and watch a planet come up over the windscreen. Switch to the exterior view to see the ship in orbit.
+
+## First flight
+
+1. Open the [Solar System](https://interastra.online/play/) and choose **Enter Cockpit**.
+2. Press **N** or tap the middle display. Pick the Moon, an orbit and a speed ceiling. Check the arrival time and choose **Engage autopilot**.
+3. Press **C** for the ship-relative view, **Enter** for the flight computer, **M** for sound and **?** for the pilot guide. The clock keeps running during flight planning.
+
+Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape touch controls are experimental. A cold Solar System visit loads approximately 26 MB. Automatic rendering targets 30 FPS. The web edition uses smaller textures, the original Meridian hull and synthesized audio. Optional speech depends on device support.
+
+## Worlds and Creator
+
+Choose **Review & install** in the [gallery](https://interastra.online/#worlds), or open **Worlds → Choose package** to select a local `.interastra` file. Review the author, revision, warnings, credits and terms. Choose **Install world → Development preview → Enter Cockpit**. For a first trip in Still Measure, try Coda in Standard orbit.
+
+A preview opens in another tab with its own flight. Saves and installed packages live in browser storage for this origin. Export worlds before clearing site data. A matching package revision is required to resume a saved preview. There is no automatic publication or account sync.
+
+[Download Creator](public/downloads/interastra-creator-v1.0.0.zip) and compare its [SHA-256](public/downloads/ARCHIVES.sha256) before installing. With Node.js 24 available, extract the entire `interastra-creator` directory under `.agents/skills/` in a new project. Start a fresh Codex session there.
+
+> Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit.
+
+Keep the editable project. Share the resulting file with credits or [request a gallery review](CONTRIBUTING.md). The [downloads directory](public/downloads) also includes standalone tools, examples, evaluation materials and the Creator source. Creator v1.0.0 uses world format 1.
+
+## Local development
+
+Use Node.js 24 and npm in a fresh checkout.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run build
+npm run preview -- --host 127.0.0.1
+```
+
+Open the URL Vite prints. The homepage is at `/`, the game at `/play/` and the library at `/play/?worlds`. Use `npm run dev` during development. Production hosting needs HTTPS, the complete contents of `dist/` at the site root and directory index handling. Serve `.gz` data as binary without HTTP Content-Encoding, since the client decompresses it. Apply [the response headers](public/_headers) on hosts supporting them. Keep missing assets as 404s.
+
+The tests exercise orbital mechanics, speed limits, flight recovery, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. For a browser smoke test, follow the first flight above, reload in lunar orbit, then open a gallery world and confirm the Solar System flight is unchanged.
+
+## Scope and roadmap
+
+The Solar System uses JPL-derived states for 2019–2048 and approximations beyond. Gallery systems use simplified orbits. Some are fictional, and even worlds based on observations contain speculative surface features. Weather, drives, lensing and flight assistance are illustrative. This simulator is for entertainment and learning.
+
+The beta ships the flight engine, open world format and Creator. [Phase 3](https://interastra.online/#roadmap) will focus on travelling between installed worlds via the cockpit chart and wormholes. Each world launches separately today.
+
+## Licensing
+
+The [MIT license](LICENSE) covers original code and documentation. **Maps, photographs, third-party code and world data have separate terms.** See [asset provenance](ASSETS.md), [full credits](public/credits.txt) and the notices inside each archive before redistributing them. No endorsement by the cited institutions is implied.

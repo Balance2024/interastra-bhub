@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://interastra.online/_metrics/report; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Interastra Analytics</title>
+<style>
+:root{color-scheme:dark;--paper:#f4f2ed;--muted:#9caebb;--dim:#7e909e;--amber:#ffbf7b;--aqua:#75d5ce;--card:#111a22;--line:#25333d;--sky:#87aff3}
+*{box-sizing:border-box}body{margin:0;background:#091016;color:var(--paper);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1160px,92%);margin:auto}header{border-bottom:1px solid var(--line);background:#0d141b}
+header>div,.row,nav,.actions,.legend,.brand{display:flex;gap:14px;align-items:center}header>div,.row{justify-content:space-between;flex-wrap:wrap}
+header>div{padding:16px 0}.brand{font-size:18px;letter-spacing:-.4px;font-weight:550;gap:11px}.brand span{color:var(--muted);font-weight:400;border-left:1px solid #455362;padding-left:12px}
+svg{display:block}.actions{font-size:13px;color:var(--muted);flex-wrap:wrap}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:none;border-radius:7px;padding:7px 14px}
+button:hover,select:hover{color:#fff;background:#22323e}button:disabled{cursor:wait;opacity:.6}
+#reload,select{display:flex;align-items:center;gap:8px;border:1px solid #384957;background:#131e27;color:var(--paper)}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,40px);font-weight:520;letter-spacing:-.045em}h2{font-size:17px;letter-spacing:-.02em;font-weight:550}
+p,.sub{font-size:14px;color:var(--muted)}.intro{padding:32px 0 24px}nav{padding:4px;gap:2px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:14px}
+[aria-pressed=true]{background:#30404c;color:white}#notice{padding:12px 16px;background:#392b1c;border-radius:9px;color:#ffce93;margin-bottom:20px}
+.stats,.grid,.perf{display:grid;gap:16px}.stats,.perf{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+article,.chart,.readings{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:21px 23px;min-width:0}
+.stat{display:flex;flex-direction:column;align-items:flex-start;gap:7px}.stat strong{font-weight:510;font-size:36px;line-height:1.25;letter-spacing:-.04em}
+.stat:first-child strong{color:var(--amber)}.stat:nth-child(2) strong{color:var(--aqua)}
+.stat>span,.reading span{color:#c4d2db;font-size:14px}.stat small,.reading small{font-size:13px;color:var(--muted)}
+.chart,.readings{margin-top:16px}.chart{padding-bottom:16px}.legend{gap:18px;font-size:13px;color:#c3d1da}
+.legend span:before{display:inline-block;content:"";width:9px;height:9px;background:var(--amber);border-radius:50%;margin-right:7px}.legend span+span:before{background:var(--aqua)}
+#plot{display:flex;position:relative;height:202px;margin:24px 4px 32px 44px}#plot .rule{position:absolute;left:0;right:0;border-top:1px dashed #2a3844;pointer-events:none}
+.rule small{position:absolute;right:calc(100% + 12px);top:-10px}.day{height:100%;flex:1;display:flex;align-items:flex-end;justify-content:center;position:relative;padding:0;gap:4%;border-radius:0;min-width:0}
+.day small{position:absolute;top:calc(100% + 8px);white-space:nowrap}.rule small,.day small{font-size:12px;color:var(--muted)}
+.day i{width:26%;max-width:32px;background:var(--amber);border-radius:4px 4px 0 0}.day i+i{background:var(--aqua)}
+.day:hover,.day:focus-visible{background:#ffffff09}
+#point{font-size:13px;color:#b6cad8;padding-top:5px;min-height:23px}
+.grid article>p{margin-top:3px;font-size:13px}.data{margin-top:19px;display:grid;gap:13px;max-height:292px;overflow-y:auto}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px;color:#dbe4ea}.item span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item b{font-weight:500;color:var(--paper)}.track{grid-column:1/-1;background:#22303b;height:4px;border-radius:5px}
+.track div{height:100%;border-radius:inherit;background:var(--sky)}.grid article:nth-child(3n+1) .track div{background:var(--amber)}.grid article:nth-child(3n+2) .track div{background:var(--aqua)}
+.zero{font-size:14px;color:var(--dim);padding:8px 0 12px}.perf{margin-top:19px}.reading{display:flex;flex-direction:column;gap:4px}.reading strong{font-size:27px;font-weight:500;letter-spacing:-.03em}
+footer{padding:25px 0 36px}footer p{max-width:780px;font-size:13px;line-height:1.65}
+a{color:#bcd3eb;font-size:14px;text-underline-offset:4px}
+@media(max-width:880px){.grid,.stats,.perf{grid-template-columns:repeat(2,minmax(0,1fr))}.grid,.stats{gap:12px}.intro{padding:24px 0 18px}.stat strong{font-size:31px}}
+@media(max-width:590px){header>div,.intro,.chart .row{align-items:flex-start;gap:13px}.actions{justify-content:space-between;width:100%}.grid{grid-template-columns:1fr}article,.chart,.readings{padding:16px}.stat{gap:5px}.stat>span,.reading span{font-size:13px}.stat small,.reading small{font-size:12px}#plot{height:135px;margin-left:30px;margin-right:10px}.day small,.rule small{font-size:10px}.chart{margin-top:12px}.legend{gap:12px}button{padding:7px 12px}.brand{font-size:17px}.perf{row-gap:18px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="17" fill="none" stroke="#eee4cf" stroke-width="2.5"/><ellipse cx="32" cy="32" rx="29" ry="6" fill="none" stroke="#eba764" stroke-width="2.3" transform="rotate(-31 32 32)"/><circle cx="50" cy="16" r="3" fill="#ffa34e"/></svg>Interastra <span>Analytics</span></div>
+<div class="actions"><span id="updated" role="status">Loading report…</span><button id="reload"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 2v5H9M14 7a6 6 0 1 0-.8 4.2"/></svg>Refresh</button></div>
+</div></header>
+<main>
+<div class="row intro"><div><h1>Flight activity</h1><p id="period">Private report · interastra.online</p></div>
+<nav aria-label="Date range"><button data-days="1">Today</button><button data-days="7" aria-pressed="true">7 days</button><button data-days="30">30 days</button></nav>
+</div>
+<div id="notice" hidden role="alert"></div>
+<section id="report" hidden>
+<div class="stats" id="stats"></div>
+<section class="chart"><div class="row"><h2>Daily activity</h2><div class="legend"><span>Page views</span><span>Cockpit entries</span></div></div>
+<div id="plot"></div><div id="point" aria-live="polite"></div></section>
+<div class="readings"><div class="row"><h2>Game performance</h2><select id="device" aria-label="Performance by device"><option value="">All devices</option><option>Desktop</option><option>Mobile</option><option>Tablet</option></select></div><div class="perf" id="performance"></div></div>
+<div id="lists" class="grid"></div>
+</section>
+<footer class="row"><p>Views count page loads, including repeat visits. Play rate counts homepage views with a Play click. Launches include resumed flights. Reported playtime excludes hidden tabs. Events can be delayed, blocked or sampled. Data uses UTC days.</p>
+<a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">Cloudflare Web Analytics</a></footer>
+</main>
+<script>
+'use strict'
+const key=/*PRIVATE_KEY*/null
+const mode='live'
+const $=id=>document.getElementById(id)
+const number=n=>Math.round(n).toLocaleString('en-US')
+const short=n=>new Intl.NumberFormat('en',{notation:'compact'}).format(n)
+const date=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})
+const nameOf=word=>word.split('-').map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join(' ')
+const sum=(rows,field='n')=>rows.reduce((n,r)=>n+Number(r[field]),0)
+const count=(rows,kind,detail)=>sum(rows.filter(r=>r.kind===kind&&(!detail||r.detail===detail)))
+const text=(el,value)=>{el.textContent=value;return el}
+function node(parent,tag,cls='',value=''){
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  parent.appendChild(el)
+  return text(el,value)
+}
+function stat(parent,title,n,note){
+  const card=node($(parent),parent==='stats'?'article':'div',parent==='stats'?'stat':'reading')
+  node(card,'span','',title)
+  node(card,'strong','',n)
+  node(card,'small','',note)
+}
+function ranking(title,desc,items){
+  const parent=node($('lists'),'article')
+  node(parent,'h2','',title)
+  node(parent,'p','',desc)
+  const list=node(parent,'div','data')
+  if(!items.length){node(list,'div','zero','No activity in this period');return}
+  const peak=Math.max(1,...items.map(([,n])=>n))
+  for(const [label,n] of items){
+    const item=node(list,'div','item')
+    node(item,'span','',label).title=label
+    node(item,'b','',number(n))
+    node(node(item,'div','track'),'div').style.width=(100*n/peak)+'%'
+  }
+}
+function by(rows,key,label=s=>s){
+  const buckets=new Map()
+  for(const r of rows)buckets.set(r[key],(buckets.get(r[key])||0)+Number(r.n))
+  return [...buckets].sort((a,b)=>b[1]-a[1]).map(([v,n])=>[label(v),n])
+}
+let snapshot,days=7
+function draw(){
+  if(!snapshot)return
+  const dates=Array.from({length:days},(_,i)=>new Date(snapshot.at-(days-1-i)*86400000).toISOString().slice(0,10))
+  const rows=snapshot.data.filter(r=>dates.includes(r.day))
+  const pages=rows.filter(r=>r.kind==='page')
+  const home=count(rows,'page','home'),play=count(rows,'play')
+  text($('period'),(days>1?date(dates[0])+' – ':'')+date(dates.at(-1))+' '+dates.at(-1).slice(0,4)+' · UTC · interastra.online')
+  $('stats').replaceChildren()
+  stat('stats','Page views',number(sum(pages)),number(home)+' homepage views')
+  stat('stats','Cockpit entries',number(count(rows,'cockpit')),number(count(rows,'cockpit','resume'))+' from saved flights')
+  stat('stats','Play rate',home?(play*100/home).toFixed(1)+'%':'—',number(play)+' homepage Play clicks')
+  stat('stats','Completed flights',number(count(rows,'arrival')),number(count(rows,'course'))+' courses started')
+  const series=dates.map(d=>{const items=rows.filter(r=>r.day===d);return [count(items,'page'),count(items,'cockpit')]})
+  const step=Math.max(1,Math.ceil(Math.max(...series.flat())/4))
+  const plot=$('plot')
+  plot.replaceChildren()
+  for(let i=0;i<=4;i++){
+    const rule=node(plot,'div','rule')
+    rule.style.bottom=25*i+'%'
+    node(rule,'small','',short(i*step))
+  }
+  const empty='Waiting for the first page view. New events may take a few minutes to appear.'
+  series.forEach(([a,b],i)=>{
+    const column=node(plot,'button','day')
+    const label=date(dates[i])+' · '+number(a)+' page views · '+number(b)+' cockpit entries'
+    column.setAttribute('aria-label',label)
+    for(const n of [a,b])node(column,'i').style.height=25*n/step+'%'
+    if(days===1||(days===7?(innerWidth>590||i%2===0):[1,7,13,19,25,28].includes(i)&&(innerWidth>590||[1,13,25].includes(i))))node(column,'small','',date(dates[i]))
+    column.onmouseenter=column.onfocus=column.onclick=()=>text($('point'),label)
+    if(i===days-1)text($('point'),sum(pages)||rows.length?label:empty)
+  })
+  const device=$('device').value
+  const filtered=rows.filter(r=>!device||r.device===device)
+  const usage=filtered.filter(r=>r.kind==='usage'),ms=sum(usage,'ms'),starts=count(filtered,'start')
+  const loads=filtered.filter(r=>r.kind==='ready')
+  const sec=ms&&starts?Math.round(ms/1000/starts):0
+  $('performance').replaceChildren()
+  stat('performance','Average playtime',ms&&starts?Math.floor(sec/60)+'m '+sec%60+'s':'—','Visible time per launch')
+  stat('performance','Average frame rate',ms?(sum(usage,'frames')*1000/ms).toFixed(1)+' fps':'—','Weighted by playtime')
+  stat('performance','Time to first frame',sum(loads)?(sum(loads,'ms')/sum(loads)/1000).toFixed(2)+' s':'—','Successful loads only')
+  stat('performance','Reported errors',number(count(filtered,'failure')),'Loading and rendering')
+  $('lists').replaceChildren()
+  const group=(kind,format=nameOf)=>by(rows.filter(r=>r.kind===kind),'detail',format)
+  ranking('Game activity','Counts across all play pages',[
+    ['Game page loads',count(rows,'page','play')+count(rows,'page','preview')],['First frames',count(rows,'ready')],['Game launches',count(rows,'start')],['Autopilot engaged',count(rows,'course')],['Arrivals',count(rows,'arrival')]])
+  ranking('Destinations','Completed autopilot flights',group('arrival',s=>s))
+  ranking('Pages','Views by section',by(pages,'detail',nameOf))
+  const region=new Intl.DisplayNames(['en'],{type:'region'})
+  ranking('Countries','Page views by country',by(pages,'country',code=>code&&code!=='XX'?region.of(code):'Unknown'))
+  ranking('Traffic sources','Page views by referring site',by(pages,'source'))
+  ranking('Devices','Page views by device type',by(pages,'device'))
+  ranking('World downloads','File link clicks',group('world'))
+  ranking('Creator downloads','Archive link clicks',group('creator'))
+  ranking('Errors','All devices',group('failure',s=>({graphics:'WebGL unavailable',orbits:'Orbital data',context:'Context lost',render:'Rendering',startup:'Startup',library:'Library',preview:'Preview'})[s]||s))
+  ranking('Browsers','Page views by browser',by(pages,'browser'))
+  ranking('Operating systems','Page views by platform',by(pages,'os'))
+  ranking('Game launches','New and resumed flights',group('start',s=>s==='solar'?'Solar System':'Other worlds'))
+}
+async function update(){
+  $('reload').disabled=true
+  $('notice').hidden=true
+  try{
+    const k=await crypto.subtle.importKey('jwk',key,{name:'ECDSA',namedCurve:'P-256'},false,['sign'])
+    const stamp='Report '+Date.now()+'.'+mode
+    const bytes=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k,new TextEncoder().encode(stamp))
+    const authorization=stamp+'.'+btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    const response=await fetch('https://interastra.online/_metrics/report',{credentials:'omit',redirect:'error',headers:{authorization},signal:AbortSignal.timeout(20000)})
+    if(!response.ok)throw Error(String(response.status))
+    snapshot=await response.json()
+    draw()
+    $('report').hidden=false
+    text($('updated'),'Updated '+new Date(snapshot.at).toISOString().slice(11,16)+' UTC')
+    if(snapshot.partial||mode!=='live'){
+      $('notice').hidden=false
+      text($('notice'),mode!=='live'?'Test events only · excluded from live totals':'Row limit reached. Totals may be incomplete.')
+    }
+  }catch(e){
+    text($('updated'),snapshot?'Last report retained':'Report unavailable')
+    text($('notice'),!key?'This template has no signing key. Open your private copy.':e.message==='401'?'Access denied. Check your computer clock and private copy.':'Could not refresh. Check your connection and try again.')
+    $('notice').hidden=false
+  }finally{$('reload').disabled=false}
+}
+for(const btn of document.querySelectorAll('[data-days]'))btn.onclick=()=>{
+  days=Number(btn.dataset.days)
+  for(const el of document.querySelectorAll('[data-days]'))el.setAttribute('aria-pressed',String(el===btn))
+  draw()
+}
+$('device').onchange=draw
+$('reload').onclick=update
+update()
+</script>
+</body>
+</html>

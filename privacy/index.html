@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b0f">
+  <link rel="icon" href="/insignia.svg">
+  <title>Privacy &amp; analytics · Interastra</title>
+  <style>
+    :root{color-scheme:dark;font:17px/1.6 system-ui,sans-serif;background:#080b0f;color:#bdc9d1}
+    body{margin:auto;max-width:40rem;padding:clamp(24px,6vw,68px) 22px}
+    h1,h2,a,button{color:#f3f2eb}h1,h2{font-weight:500;letter-spacing:-.03em;line-height:1.1}
+    h1{font-size:clamp(36px,7vw,56px);margin:52px 0 24px}h2{font-size:24px;margin:38px 0 12px}
+    a{text-underline-offset:4px}nav a{display:inline-flex;gap:12px;text-decoration:none;align-items:center;font-size:15px}
+    button{border:0;background:#ffd095;color:#121314;padding:12px 18px;font:600 15px system-ui,sans-serif;cursor:pointer;border-radius:6px}
+    button:disabled{opacity:.5;cursor:default}button:hover{background:#ffe1be}
+    section{border-block:1px solid #34404b;margin-block:30px;padding:20px 0;display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    output{color:#e2ebf2;max-width:26rem}
+  </style>
+</head>
+<body>
+  <nav><a href="/"><img src="/insignia.svg" width="32" height="32" alt="">Interastra</a></nav>
+  <main>
+    <h1>Privacy &amp; analytics</h1>
+    <p>We use optional measurements to see where pilots get stuck, how smoothly the game runs and which destinations people reach. You can fly with analytics off.</p>
+    <section>
+      <output id="state" aria-live="polite">Checking your preference…</output>
+      <button id="choice" disabled>Turn off analytics</button>
+    </section>
+    <noscript>Analytics require JavaScript. No measurements run with JavaScript disabled.</noscript>
+    <p>Your preference applies to this browser. Reload other Interastra tabs for changes to take full effect. We respect Global Privacy Control and Do Not Track. Clearing site storage also clears your preference.</p>
+    <h2>What we measure</h2>
+    <p><a href="https://www.cloudflare.com/web-analytics/" rel="noreferrer">Cloudflare Web Analytics</a> measures visits, referring sites, pages and load performance on the public site. It does not use analytics cookies or fingerprint visitors.</p>
+    <p>Our private dashboard counts page views, Play and download clicks, cockpit entries, courses and completed flights. It includes broad traffic sources, country, browser, operating system, device type, startup time, error categories, visible playtime and frame counts. Cloudflare Analytics Engine keeps these events for three months.</p>
+    <h2>What stays on your device</h2>
+    <p>We do not send saves, private world names, prompt text, search terms, voice input or personal identifiers to the gameplay dataset. It has no player profiles or persistent IDs. Only built-in Solar System destinations are named in flight reports.</p>
+    <p>Cloudflare processes normal network information such as IP addresses to serve and protect the site. Turning off analytics stops optional measurements. Hosting and security traffic statistics still apply.</p>
+    <a href="/">Return to Interastra</a>
+  </main>
+  <script type="module" src="/src/privacy.ts"></script>
+</body>
+</html>

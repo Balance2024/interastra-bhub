@@ -1,4 +1,5 @@
 import {status,progress,flightReady} from './status.ts'
+import {metrics} from './analytics.ts'
 import {watch} from './watch.ts'
 import * as T from 'three'
 import {Vector3 as V} from 'three'
@@ -90,6 +91,7 @@ const nav=navigation(f,g.space.tex,(engaged)=>{
   resetKeys()
   if(!engaged)sound.cue('close')
   if(engaged){
+    metrics.course()
     arrivalTurn=true;watching=undefined;tracking=true;announced=false;wasFlying=true;free=false;sound.stopVoice();sound.cue('course')
     const p=f.trip!
     departure=departureCourse(p,g.attitude)
@@ -634,7 +636,9 @@ function tick(now:number,restoring=false){
   thrust.setLength(Math.min(power,light)).applyQuaternion(g.attitude)
   const oldPhase=f.phase,anchor=f.anchor
   const stopping=f.stopping
+  const destination=f.trip?.destination
   f.step(dt,thrust)
+  if(destination&&f.anchor===destination)metrics.arrived(bodies[destination.body].name)
   updateHold()
   updateDeparture(restoring||dt>1.5)
   if(stopping&&!f.stopping&&!restoring)message(f.anchor?'Orbit stabilized':'Braking complete',1550)
@@ -728,14 +732,18 @@ function frame(now:number){
     returnHint()
     worldsButton.hidden=!active.solar
     performance.mark('flight.frame')
+    metrics.ready(started)
     flightReady()
   }
-  if(!seatedOnce&&v.inside&&!g.cut.active){
+  if(started)metrics.frame()
+  if(!seatedOnce&&started&&v.inside&&!g.cut.active){
+    metrics.seated()
     seatedOnce=true;performance.mark('flight.seated')
   }
 }
 const lost=new Set<HTMLCanvasElement>()
 function interrupt(reason:string,label?:string){
+  metrics.pause()
   interrupted=true
   resetKeys()
   if(dialog.isOpen())dialog.dismiss()
@@ -746,11 +754,13 @@ function interrupt(reason:string,label?:string){
   status(reason,true,label)
 }
 function failed(e:unknown){
+  metrics.failure(ready?'render':'startup')
   console.error(e)
   interrupt('The flight view stopped. Restart the flight deck to continue.')
 }
 for(const screen of [canvas,get<HTMLCanvasElement>('orrery')]){
   screen.addEventListener('webglcontextlost',e=>{
+    if(!lost.size)metrics.failure('context')
     e.preventDefault();lost.add(screen)
     interrupt('The graphics connection was interrupted. Waiting for the browser to restore it.')
     if(screen===canvas)g.releaseBindings()

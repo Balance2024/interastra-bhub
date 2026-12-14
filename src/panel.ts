@@ -101,7 +101,7 @@ const html=`
       <output id="resolution" for="quality"></output>
       <label class="level motion"><span>Seat motion &amp; star trails</span><input type="range" id="motion" min="0" max="100"><output id="motionValue" for="motion"></output></label>
     </div>
-    <footer><a href='/'>Home</a><button id="manage-worlds">Worlds</button><a href="/credits.txt" target="_blank" rel="noopener">Credits &amp; sources</a><button id="reset">Reset to Earth orbit</button></footer>
+    <footer><a href='/'>Home</a><button id="manage-worlds">Worlds</button><a href="/privacy/" target="_blank" rel="noopener">Privacy</a><a href="/credits.txt" target="_blank" rel="noopener">Credits &amp; sources</a><button id="reset">Reset to Earth orbit</button></footer>
   </section>
   <div id="alertLine" role="status"></div>
 </dialog>`

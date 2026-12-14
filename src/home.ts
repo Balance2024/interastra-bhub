@@ -1,4 +1,6 @@
 import items from './catalogue.json'
+import {website} from './analytics.ts'
+website(items)
 
 type Entry=typeof items[number]
 const find=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!

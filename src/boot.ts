@@ -1,4 +1,5 @@
 import './style.css'
+import {metrics} from './analytics.ts'
 import {status,failedGraphics,orbitProgress,progress} from './status.ts'
 import {orbitFile} from './orbitFile.ts'
 
@@ -8,6 +9,7 @@ async function library(pick?:string){
     const {showLibrary}=await import('./library.ts')
     showLibrary(pick)
   }catch{
+    metrics.failure('library')
     status('Cannot open the local world library. Check your connection and try again.',true)
   }
 }
@@ -20,6 +22,7 @@ async function start(){
   const preview=query.has('preview')||query.has('development')
   // A library link can be opened alongside a live flight. Even importing
   // main.ts here would claim ownership of the pilot's Solar System journey.
+  metrics.open(!preview&&query.has('worlds'))
   if(!preview&&query.has('worlds')){
     document.title='Worlds — Interastra'
     status('Manage your local worlds here. You can close this tab when you’re done.')
@@ -31,10 +34,10 @@ async function start(){
   const view=document.querySelector<HTMLCanvasElement>('#space')!
   try{
     if(!view.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})){
-      failedGraphics()
+      metrics.failure('graphics');failedGraphics()
       return
     }
-  }catch{failedGraphics();return}
+  }catch{metrics.failure('graphics');failedGraphics();return}
   performance.mark('flight.webgl')
   if(preview){
     const controller=new AbortController()
@@ -47,6 +50,7 @@ async function start(){
       await launchPreview(query,controller.signal)
       progress(52,'Loading flight systems')
     }catch(error){
+      if(!controller.signal.aborted)metrics.failure('preview')
       const problem=controller.signal.aborted?'Preview cancelled.':
         error instanceof Error?error.message.slice(0,440):'Cannot open the selected world.'
       status(problem+' Saved flights are unchanged.',true)
@@ -58,11 +62,13 @@ async function start(){
     const series=preview?undefined:orbitFile(orbitProgress()).catch(()=>{throw Error('ephemeris')})
     await Promise.all([series,import('./main.ts')])
   }catch(e){
-    if(e instanceof Error&&/WebGL context/i.test(e.message)){failedGraphics();return}
+    if(e instanceof Error&&/WebGL context/i.test(e.message)){metrics.failure('graphics');failedGraphics();return}
     if(e instanceof Error&&e.message==='ephemeris'){
+      metrics.failure('orbits')
       status('The orbit data could not be loaded. Your saved flight is safe. Check your connection and try again.',true)
       return
     }
+    metrics.failure('startup')
     console.error(e)
     status('The flight deck could not start. Check your connection and try again.',true)
   }

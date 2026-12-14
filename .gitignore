@@ -6,4 +6,5 @@ dist/
 .playwright/
 .cloudflare/
 .wrangler/
+.flight-worker/
 test-results/

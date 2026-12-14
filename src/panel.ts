@@ -15,6 +15,7 @@ import './panel.css'
 export type Dialog='terminal'|'help'
 interface Options {
   f:Flight
+  timing:()=>string
   look:Look
   sound:ReturnType<typeof audio>
   settings:PanelState
@@ -106,7 +107,7 @@ const html=`
   <div id="alertLine" role="status"></div>
 </dialog>`
 
-export function panel({f,look,sound,settings,display,route,command,orient,reset,save,release}:Options){
+export function panel({f,timing,look,sound,settings,display,route,command,orient,reset,save,release}:Options){
   document.body.insertAdjacentHTML('beforeend',html)
   const el=document.getElementById('panel') as HTMLDialogElement
   const q=<E extends HTMLElement=HTMLElement>(id:string)=>el.querySelector<E>('#'+id)!
@@ -270,7 +271,8 @@ export function panel({f,look,sound,settings,display,route,command,orient,reset,
     dynamic?.();input.focus()
   }
   function refresh(){
-    q('reading').textContent=[clock(f.t)+' UTC',f.phase,f.trip?bodies[f.trip.body].name+' in '+duration(f.remaining):'Near '+bodies[f.nearest].name,speed(f.velocity.length())].join('    /    ')
+    const status=timing()
+    q('reading').textContent=[clock(f.t)+' UTC',f.phase,f.trip?bodies[f.trip.body].name+' in '+duration(f.remaining):'Near '+bodies[f.nearest].name,speed(f.velocity.length())].join('    /    ')+(status?'\n'+status:'')
     voiceState()
     q('audiostate').textContent=sound.status()
     q('vol').textContent=volume.value+'%'

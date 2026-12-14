@@ -11,7 +11,7 @@ import {miniature,chartInk,atlasTexture,courseColors} from './chartArtwork.ts'
 import * as T from 'three'
 import {Vector3 as V} from 'three'
 import {active as system,ids,bodies,center,basis,levels,arrivalLevel,ephemerisLabel,type Level} from './system.ts'
-import {light,levelFor,type Trip} from './navigation.ts'
+import {light,levelFor,type Orbit,type Trip} from './navigation.ts'
 import {Flight} from './flight.ts'
 import {clock,duration,km,short,speed,arrival} from './format.ts'
 import {rings} from './world.ts'
@@ -134,7 +134,7 @@ const html=`
 
 // The chart is an avionics display. Nothing in the flight model ever uses its
 // exaggerated body sizes or compressed drawing coordinates.
-export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolean)=>void,sound:(kind?:'select'|'adjust')=>void,face:(i:number)=>void,
+export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolean,origin?:Orbit)=>void,sound:(kind?:'select'|'adjust')=>void,face:(i:number)=>void,
   controls:{exterior:()=>void,toggleSound:()=>void,audio:()=>AudioState}){
   document.body.insertAdjacentHTML('beforeend',html)
   const el=document.querySelector<HTMLElement>('#chart')!
@@ -537,7 +537,7 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     else stage.focus({preventScroll:true})
   }
   let dismissTimer=0
-  function close(engaged=false){
+  function close(engaged=false,origin?:Orbit){
     down=null
     pinch.reset()
     el.classList.toggle('departing',engaged&&!reduced.matches)
@@ -545,7 +545,7 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
     clearTimeout(dismissTimer)
     dismissTimer=window.setTimeout(()=>{if(!isOpen())el.hidden=true},engaged?520:255)
-    onClose(engaged)
+    onClose(engaged,origin)
   }
   const isOpen=()=>el.classList.contains('expanded')
   function engage(){
@@ -553,8 +553,9 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     // the braking announcement, or retargets the arrival point.
     if(preview&&preview===f.trip){sound();close();return}
     if(observed!==f.trip){refresh();return}
+    const origin=f.anchor
     if(!preview?.valid||!f.engage(f.plan(selected,limit,band(),chosen()))){refresh();return}
-    sound();close(true)
+    sound();close(true,origin??undefined)
   }
   function centerShip(){
     if(local&&!near())frame(false)

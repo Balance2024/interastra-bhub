@@ -1,8 +1,7 @@
 import {Vector3 as V} from 'three'
 import {tilt} from './universe/frame.ts'
 export {tilt,ecliptic} from './universe/frame.ts'
-import {orbitHash} from './orbitHash.ts'
-import {orbitFile} from './orbitFile.ts'
+import {ephemerisData} from './ephemerisData.ts'
 
 // JPL/NAIF ICRF geometric states, expressed in ECLIPJ2000. Screen +Y is
 // ecliptic north and -Z is ecliptic longitude 90°. This axis conversion is
@@ -14,21 +13,8 @@ type Segment={
   origin:number,start:number,step:number,order:number,count:number,
   unit:number,values:Float64Array|Int32Array|Int16Array
 }
-async function localSeries():Promise<ArrayBuffer>{
-  if(typeof window==='undefined'&&'process' in globalThis){
-    // Physics tests read the very same bytes as the local web client.
-    const node='node:fs/promises'
-    const {readFile}=await import(/* @vite-ignore */node)
-    const folder='../public/maps/orbits.bin'
-    return new Uint8Array(await readFile(new URL(/* @vite-ignore */folder,import.meta.url))).buffer
-  }
-  return orbitFile()
-}
 async function open(){
-  const bytes=await localSeries()
-  const digest=await crypto.subtle.digest('SHA-256',bytes)
-  const hash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')
-  if(hash!==orbitHash)throw Error('ephemeris')
+  const {bytes,from,until}=await ephemerisData()
   const header=new Float64Array(bytes)
   if(header[0]!==440||header[3]!==16)throw Error('ephemeris')
   const segments=new Map<number,Segment>()
@@ -37,14 +23,17 @@ async function open(){
     const array=width===8?Float64Array:width===4?Int32Array:Int16Array
     segments.set(id,{origin,start,step,order,count,unit,values:new array(bytes,offset,count*order*3)})
   }
-  return {segments,begin:header[1],end:header[2]}
+  return {segments,begin:header[1],end:header[2],from,until}
 }
-const {segments,begin,end}=await open().catch(()=>{throw Error('ephemeris')})
+const {segments,begin,end,from,until}=await open().catch(()=>{throw Error('ephemeris')})
 
 // Use a year at each edge for a smooth transition to the long-range model.
 // Position and velocity remain continuous if a saved flight crosses an edge.
 const seam=364*86400
 export function coverage(utc:number){
+  // Only the verification Worker embeds a finite subset. Never interpret a
+  // missing record there as permission to use the long-range approximation.
+  if(utc<from||utc>=until)throw RangeError('Outside the verification ephemeris')
   const t=utc-shift
   const distance=Math.min(t-begin,end-t-86400)
   if(distance<=0)return {w:0,dw:0}

@@ -14,6 +14,8 @@ On the homepage, drag or swipe horizontally to orbit Meridian. Use the arrow key
 2. Press **N** or tap the middle display. Pick the Moon, an orbit and a speed ceiling. Check the arrival time and choose **Engage autopilot**.
 3. Press **C** for the ship-relative view, **Enter** for the flight computer, **M** for sound and **?** for the pilot guide. The clock keeps running during flight planning.
 
+With the [timing service](verification/README.md) running, the flight computer shows **Server timing active** for Solar System trips that start in orbit. Once the server confirms the elapsed time, it shows **Travel time verified**. Keep flying if the service is unavailable. Manual flight, courses changed in transit and installed worlds remain local.
+
 Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape touch controls are experimental. A cold Solar System visit loads approximately 26 MB. Automatic rendering targets 30 FPS. The web edition uses smaller textures, the original Meridian hull and synthesized audio. Optional speech depends on device support.
 
 ## Worlds and Creator
@@ -43,7 +45,9 @@ npm run preview -- --host 127.0.0.1
 
 Open the URL Vite prints. The homepage is at `/`, the game at `/play/` and the library at `/play/?worlds`. Use `npm run dev` during development. Production hosting needs HTTPS, the complete contents of `dist/` at the site root and directory index handling. Serve `.gz` data as binary without HTTP Content-Encoding, since the client decompresses it. Apply [the response headers](public/_headers) on hosts supporting them. Keep missing assets as 404s.
 
-The tests exercise orbital mechanics, speed limits, flight recovery, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. For a browser smoke test, follow the first flight above, reload in lunar orbit, then open a gallery world and confirm the Solar System flight is unchanged.
+Vite starts a local timing service with a temporary key on loopback. For the standalone Cloudflare Worker, run `npm run build:flight` separately and follow the [service instructions](verification/README.md). No signing key belongs in the static site.
+
+The tests exercise orbital mechanics, speed limits, flight recovery, server timing, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. For a browser smoke test, follow the first flight above, reload in lunar orbit, then open a gallery world and confirm the Solar System flight is unchanged.
 
 ## Scope and roadmap
 

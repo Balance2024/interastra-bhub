@@ -32,7 +32,7 @@ interface ManualSample{
 const triplet=(a:number[])=>Array.isArray(a)&&a.length===3&&a.every(strong)
 const asVector=(a:number[])=>new V().fromArray(a)
 const close=(a:number,b:number,tolerance=.000002)=>Math.abs(a-b)<=tolerance
-function validOrbit(o:Orbit){
+export function validOrbit(o:Orbit){
   const b=bodies[o?.body]
   if(!b||!Number.isInteger(o.body)||!isTime(o.start)||!strong(o.radius)||o.radius<=b.guard||o.radius>b.captureRadius+.001||
     (o.pass!==undefined&&!passFor(o.body,o.pass))||!triplet(o.radial)||!triplet(o.tangent))return false

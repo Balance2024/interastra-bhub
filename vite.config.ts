@@ -1,8 +1,10 @@
 import {defineConfig} from 'vite'
 import {resolve} from 'node:path'
+import {localFlights} from './verification/local.mjs'
 
 export default defineConfig({
   appType:'mpa',
+  plugins:[localFlights],
   build:{
     rolldownOptions:{input:{home:resolve('index.html'),creator:resolve('creator/index.html'),play:resolve('play/index.html'),privacy:resolve('privacy/index.html')}}
   }

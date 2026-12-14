@@ -4,6 +4,7 @@ import {watch} from './watch.ts'
 import * as T from 'three'
 import {Vector3 as V} from 'three'
 import {Flight,light,bodies} from './flight.ts'
+import {FlightClock,RouteTimer,hasTicket} from './flightTiming.ts'
 import {approachAttitude,orbitalAttitude,orbitLabel,orbitModes,type OrbitMode} from './orbitalAttitude.ts'
 import {blockedBy,chase,sight} from './pointing.ts'
 import {active,bodyIndex,center,epoch,session,spokenName,type Level} from './system.ts'
@@ -49,6 +50,9 @@ function tooltip(what:Action|null=null,x=0,y=0){
   },560)
 }
 const storageKey=journeyKey(active.id,session?.digest)
+const clock=new FlightClock(active.solar&&(location.origin==='https://interastra.online'||
+  ['127.0.0.1','localhost','[::1]'].includes(location.hostname)))
+const clockReady=clock.sync()
 const sessionTag=get('session')
 const worldsButton=get<HTMLButtonElement>('worlds')
 let unreadableSave:string|undefined
@@ -59,7 +63,13 @@ function paintStage(value:number,line:string){
   if(!document.hidden)return new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
 }
 await paintStage(84,'Building the flight deck')
-const f=new Flight(),g=graphics(canvas,f),v=g.view
+await clockReady
+const f=new Flight(clock.now()/1000-epoch),g=graphics(canvas,f),v=g.view
+const timer=new RouteTimer(clock,f,notice=>{
+  if(!pilot.check())return
+  save()
+  if(notice&&!interrupted&&!document.hidden)message((f.anchor?bodies[f.anchor.body].name+'  ·  ':'')+notice,3600)
+})
 const keys=new Set<string>(),ray=new T.Raycaster()
 const seat=seatResponse()
 const settings:PanelState={orbitMode:'Horizon',motion:1,setting:1,mute:false,hidden:false,lever:0,lights:1,steerX:0,steerY:0}
@@ -72,10 +82,10 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const handheld=matchMedia('(pointer:coarse), (any-pointer:coarse) and (max-width:1180px)')
 const inception=f.t
 let trackingShot=true,following=false,customZoom=false,watching:number|undefined
-let lastSaved=0,stamp=Date.now(),since=performance.now(),noticeTimer=0
+let lastSaved=0,stamp=clock.now(),since=performance.now(),noticeTimer=0
 const sound=audio(v,handheld.matches)
 settings.meter=sound.spectrum
-const dialog=panel({f,look:()=>g.space.camera.quaternion,sound,settings,command,display:g.display,orient,reset:resetFlight,save,route:chart,release:resetKeys})
+const dialog=panel({f,timing:()=>timer.status,look:()=>g.space.camera.quaternion,sound,settings,command,display:g.display,orient,reset:resetFlight,save,route:chart,release:resetKeys})
 async function library(){
   resetKeys()
   if(dialog.isOpen())dialog.dismiss()
@@ -87,10 +97,11 @@ get('manage-worlds').onclick=worldsButton.onclick=library
 let lastPhase='',wasFlying=false
 const manualSpeeds=[.001,.01,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
 const clamp=T.MathUtils.clamp
-const nav=navigation(f,g.space.tex,(engaged)=>{
+const nav=navigation(f,g.space.tex,(engaged,origin)=>{
   resetKeys()
   if(!engaged)sound.cue('close')
   if(engaged){
+    timer.clear()
     metrics.course()
     arrivalTurn=true;watching=undefined;tracking=true;announced=false;wasFlying=true;free=false;sound.stopVoice();sound.cue('course')
     const p=f.trip!
@@ -100,6 +111,7 @@ const nav=navigation(f,g.space.tex,(engaged)=>{
     sound.speak('Course confirmed for '+destination+'.'+(p.departure?' Preparing for departure.':''))
     centerView(true,true)
     message(bodies[f.trip!.body].name+'  ·  Autopilot engaged')
+    void timer.depart(origin)
     save()
   }
 },click,i=>{
@@ -216,7 +228,8 @@ function resetFlight(){
   // resulting cockpit must own the flight, inputs and save in that case too.
   resetKeys()
   started=true;enter.hidden=true;trackingShot=false
-  const fresh=new Flight()
+  timer.clear()
+  const fresh=new Flight(clock.now()/1000-epoch)
   f.restore(fresh.save(),0);stamp=(epoch+f.t)*1000
   arrivalTurn=false
   departure=undefined;settings.departure=undefined
@@ -238,13 +251,13 @@ function resetKeys(){tooltip();keys.clear();endDrag();settings.steerX=settings.s
 function save(){
   if(!started||!canSave||!pilot.check())return
   try{
-    const data={flight:f.save(),attitude:g.attitude.toArray(),view:v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
+    const data={flight:f.save(),timing:timer.save,attitude:g.attitude.toArray(),view:v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
       watching:tracking&&f.anchor&&watching!==undefined?(active.solar?watching:bodies[watching].id):undefined,
       preview:session?{name:active.name,version:session.world.version}:undefined,
       departurePose:departure&&departure.trip===f.trip?departure.original.toArray():undefined,
       setting:settings.setting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion}
     localStorage.setItem(storageKey,JSON.stringify(data))
-    lastSaved=Date.now()
+    lastSaved=clock.now()
   }catch{canSave=false;message('Storage unavailable  ·  Session only',5500)}
 }
 get('download-save').onclick=()=>{
@@ -262,7 +275,10 @@ function restore(){
   if(raw===null)return
   try{
     const data=JSON.parse(raw)
-    const age=Date.now()/1000-epoch-data.flight.t
+    // When a timed flight reopens without service, resume from its saved
+    // instant. Reconnect will pick up the real gap from the server.
+    const offline=clock.enabled&&!clock.online&&hasTicket(data.timing)
+    const age=offline?0:clock.now()/1000-epoch-data.flight.t
     const watched=data.watching===undefined?undefined:active.solar?data.watching:bodyIndex(data.watching)
     if(watched!==undefined&&(!Number.isInteger(watched)||!bodies[watched]))throw Error('Unknown tracked body')
     if(!Array.isArray(data.attitude)||data.attitude.length!==4||!data.attitude.every(Number.isFinite)||
@@ -305,6 +321,8 @@ function restore(){
     if(tracking)g.attitude.copy(guidance())
     else if(data.flight.anchor)rotateOrbit(Math.max(0,age))
     message((data.flight.ephemeris===undefined&&f.trip?'Course updated for JPL positions':'Flight restored')+'  ·  '+f.phase)
+    if(offline)clock.useSavedTime(f.t)
+    timer.restore(data.timing)
   }catch{
     unreadableSave=raw;canSave=false
     get('save-problem').hidden=false
@@ -350,6 +368,7 @@ function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:strin
   nav.open(target,pct,altitude,turn,pass)
 }
 function manual(){
+  timer.clear()
   if(f.trip){
     resetKeys()
     free=false
@@ -549,6 +568,11 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{if(keys.delete(e.code))save()})
 window.addEventListener('blur',resetKeys)
+window.addEventListener('online',async()=>{
+  if(interrupted||!pilot.check())return
+  await clock.sync()
+  if(!interrupted&&pilot.check())timer.reconnect()
+})
 document.addEventListener('visibilitychange',()=>{
   resetKeys()
   if(document.hidden){save();dialog.stop();sound.stopVoice();sound.update(f,0,settings.mute)}
@@ -614,7 +638,8 @@ function updateDeparture(quiet:boolean){
   }
 }
 function tick(now:number,restoring=false){
-  const wall=Date.now(),dt=Math.max(0,(wall-stamp)/1000)
+  clock.checkSleep()
+  const wall=clock.now(),dt=Math.max(0,(wall-stamp)/1000)
   stamp=Math.max(stamp,wall)
   const elapsed=Math.min(.08,Math.max(0,(now-since)/1000))
   since=now
@@ -639,6 +664,7 @@ function tick(now:number,restoring=false){
   const stopping=f.stopping
   const destination=f.trip?.destination
   f.step(dt,thrust)
+  timer.poll()
   if(destination&&f.anchor===destination)metrics.arrived(bodies[destination.body].name)
   updateHold()
   updateDeparture(restoring||dt>1.5)

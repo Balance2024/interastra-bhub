@@ -6,6 +6,8 @@
 
 Interastra is an open-source, real-time space simulator. You fly Meridian, a civilian exploration ship. Set a course on the cockpit map and watch a planet come up over the windscreen. Switch to the exterior view to see the ship in orbit.
 
+On the homepage, drag or swipe horizontally to orbit Meridian. Use the arrow keys with the scene focused, Home to reset and Space to pause. The preview uses its own exterior camera and never reads or writes a flight. Reduced-motion and data-saving preferences start with a still frame. Choose **Start orbit** to enable motion.
+
 ## First flight
 
 1. Open the [Solar System](https://interastra.online/play/) and choose **Enter Cockpit**.

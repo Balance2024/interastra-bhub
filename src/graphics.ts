@@ -195,7 +195,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
       }
       fill.intensity=seat?.23:.358*(.33+.67*irradiance)
       const key=source.applyQuaternion(attitude.clone().invert())
-      worldBounce(nearby,earthshine.position.clone().normalize(),key,seat?0:Math.sqrt(solidAngle),irradiance,seat?-1:lever)
+      worldBounce(body,earthshine.position.clone().normalize(),key,seat?0:Math.sqrt(solidAngle),irradiance,seat?-1:lever)
       sun.position.copy(key).multiplyScalar(Math.max(47,47*ratio)).add(sun.target.position)
       const direct=T.MathUtils.smoothstep(-key.z,.34,.737)*(1-T.MathUtils.smoothstep(Math.abs(key.y-.09),.067,.472))
       const size=fit.deskScale

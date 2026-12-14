@@ -1,5 +1,5 @@
 import {Color,Vector3,Vector4} from 'three'
-import {bodies} from './system.ts'
+import type {bodies} from './system.ts'
 
 // Diffuse albedos and approximate broad-band reflected colours for the
 // exterior BRDF. A moving, rough reflection of the illuminated hemisphere
@@ -13,8 +13,8 @@ export const radianceInputs={
   serviceLight:{value:-1},bounceAir:{value:0}
 }
 
-export function worldBounce(i:number,axis:Vector3,key:Vector3,sine:number,flux:number,lamps=-1){
-  const u=radianceInputs,b=bodies[i],slot=b.slot
+export function worldBounce(b:(typeof bodies)[number],axis:Vector3,key:Vector3,sine:number,flux:number,lamps=-1){
+  const u=radianceInputs,slot=b.slot
   u.serviceLight.value=lamps
   u.bounceBody.value.set(axis.x,axis.y,axis.z,b.luminosity||b.hole?0:Math.min(.99999,sine))
   u.bounceSource.value.copy(key)

@@ -1,10 +1,12 @@
 import * as T from 'three'
-import {Flight,light} from './flight.ts'
+import type {Flight} from './flight.ts'
+import {light} from './universe/physics.ts'
 import {Vector3 as V} from 'three'
 import {parts,lit,paint,steel,gray,graphite,deep,ivory,orange,lamp,drives} from './ship.ts'
 import {cowl} from './engineCowl.ts'
 import {ring,conduit,chamfer,jacket,type Tools} from './metalwork.ts'
 
+type EngineState=Pick<Flight,'t'|'velocity'|'trip'>
 const basalt=paint(0x181a1e,.57,.61),rim=paint(0x736a5d,.83,.32)
 const ceramic=paint(0xc6bda9,.34,.38),coil=paint(0x59534e,.86,.3)
 const white=lit(0xfdfcff),plasma=lit(0xcbe3ff)
@@ -152,7 +154,7 @@ export function propulsion(){
   const group=tool.finish()
   const plume=exhaust(drives.map(position=>({position,radius:1.535})))
   group.add(plume.group)
-  return {group,update(f:Flight,thrust:number,dt:number,impulse=0,idle=0){
+  return {group,update(f:EngineState,thrust:number,dt:number,impulse=0,idle=0){
     plume.update(f,thrust,dt,impulse,idle)
     core.drive(f.t%1000,Math.max(.63*f.velocity.length()/light,Math.abs(thrust))+.44*impulse)
   }}
@@ -240,7 +242,7 @@ export function exhaust(ports:{position:V,radius:number}[],illuminate=false){
     jet.position.copy(p);jet.renderOrder=4;jet.userData.ratio=radius/1.535
     group.add(jet);exhausts.push(jet)
   }
-  return {group,dispose(){material.dispose();group.traverse(c=>{if(c instanceof T.Mesh)c.geometry.dispose()})},update(f:Flight,thrust:number,dt:number,impulse=0,idle=0){
+  return {group,dispose(){material.dispose();group.traverse(c=>{if(c instanceof T.Mesh)c.geometry.dispose()})},update(f:EngineState,thrust:number,dt:number,impulse=0,idle=0){
     const value=Math.min(1,Math.abs(thrust)*.93+(f.trip?.18+.52*f.velocity.length()/light:0))+.56*impulse
     power.value+=(value-power.value)*(1-Math.exp(-dt*4))
     time.value=f.t%1000

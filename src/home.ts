@@ -2,23 +2,52 @@ import items from './catalogue.json'
 
 type Entry=typeof items[number]
 const find=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!
-const photographs=[
-  ['earth','Earth orbit','Meridian flying over the sunlit edge of Earth'],
-  ['iridal','Iridal · Calyx','Meridian facing a black hole with a copper accretion disk'],
-  ['salt-loom','The Salt Loom · Nacre','A ship over violet clouds and turquoise water'],
-  ['earth-seat','Meridian · Flight deck','Earth from Meridian’s cockpit']
-]
-let frame=0
-function move(step:number){
-  frame=(frame+step+photographs.length)%photographs.length
-  const [key,place,alt]=photographs[frame]
-  const picture=find<HTMLImageElement>('.cover')
-  picture.src='/views/'+key+'.jpg'
-  picture.alt=alt
-  find('#location').textContent=place
+// A visitor who opens the gallery directly need not load the 3D scene.
+const hero=find('#orbit')
+const canvas=find<HTMLCanvasElement>('#orbit-view')
+const controls=find('#orbit-tools')
+const motion=find<HTMLButtonElement>('#motion')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const saveData=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData
+let orbit:Awaited<ReturnType<typeof import('./orbitBackdrop.ts').startOrbit>>|undefined
+let starting=false,visible=false
+function visibility(){
+  orbit?.setVisible(visible&&!document.hidden&&!document.querySelector('dialog[open]'))
 }
-find('#prev').onclick=()=>move(-1)
-find('#next').onclick=()=>move(1)
+async function begin(){
+  if(starting||orbit)return
+  starting=true
+  controls.hidden=true
+  try{
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'})
+    if(!gl)return
+    const {startOrbit}=await import('./orbitBackdrop.ts')
+    orbit=await startOrbit(canvas,gl,motion,find('#reset-camera'),find('#gesture'))
+    visibility()
+  }catch{
+    // Keep the poster and normal links usable without WebGL or texture access.
+    canvas.hidden=true
+    controls.hidden=true
+  }
+}
+const watch=new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting&&entry.intersectionRatio>=.001
+  if(visible&&!starting){
+    if(reduced.matches||saveData){
+      motion.textContent='Start orbit'
+      motion.onclick=()=>void begin()
+      controls.hidden=false
+    }else void begin()
+  }
+  visibility()
+},{threshold:.001})
+// Let the browser finish scrolling to deep links before requesting the scene.
+if(location.hash&&location.hash!=='#top'&&document.readyState!=='complete'){
+  window.addEventListener('load',()=>requestAnimationFrame(()=>watch.observe(hero)),{once:true})
+}else watch.observe(hero)
+document.addEventListener('visibilitychange',visibility)
+window.addEventListener('pageshow',visibility)
+reduced.addEventListener('change',()=>{if(reduced.matches)orbit?.pause()})
 
 const detail=find<HTMLDialogElement>('#detail')
 const list=find('#entries')
@@ -36,8 +65,10 @@ function view(item:Entry){
   find<HTMLAnchorElement>('#package').href='/worlds/'+item.file
   find('#credit').textContent=item.by+' · '+item.license+' · '+Math.ceil(item.bytes/1024)+' KB'
   detail.showModal()
+  visibility()
   detail.scrollTop=0
 }
+detail.addEventListener('close',visibility)
 detail.onclick=e=>{
   if(e.target!==detail)return
   const r=detail.getBoundingClientRect()

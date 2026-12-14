@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080b0f">
   <meta name="description" content="Fly a real-time Solar System from the cockpit of Meridian. Explore 15 worlds and make your own with Interastra Creator. Free and open source.">
-  <meta property="og:image" content="https://interastra.online/views/earth.jpg">
+  <meta property="og:image" content="https://interastra.online/views/orbit-wide.jpg">
   <meta property="og:title" content="Interastra — Between the stars">
   <link rel="icon" href="/insignia.svg">
   <link rel="stylesheet" href="/src/home.css">
@@ -20,7 +20,14 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="headline">
-      <img class="cover" src="/views/earth.jpg" alt="Meridian flying over the sunlit edge of Earth" fetchpriority="high">
+      <div id="orbit">
+        <picture>
+          <source media="(max-aspect-ratio: 3/5)" srcset="/views/orbit-tall.jpg">
+          <source media="(orientation:portrait)" srcset="/views/orbit-tablet.jpg">
+          <img class="cover" src="/views/orbit-wide.jpg" alt="Meridian orbiting Earth at sunrise" fetchpriority="high">
+        </picture>
+        <canvas id="orbit-view" hidden aria-label="Meridian in Earth orbit" aria-describedby="orbit-hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home Space" tabindex="0"></canvas>
+      </div>
       <div class="wrap hero-inner">
         <div class="intro">
           <p class="eyebrow"><i></i>Public beta</p>
@@ -29,9 +36,10 @@
           <div class="actions"><a href="/play/" class="cta">Play Interastra</a><a class="button" href="#worlds">Explore worlds</a></div>
           <p class="caption">Free in your browser · WebGL 2 · Best on desktop</p>
         </div>
-        <div class="slide" aria-label="Flight photographs">
-          <span id="location" aria-live="polite">Earth orbit</span>
-          <button id="prev" aria-label="Previous view">Previous</button><button id="next" aria-label="Next view">Next</button>
+        <div id="orbit-tools" hidden>
+          <span id="orbit-hint"><svg viewBox="0 0 28 22" width="26" height="22" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><ellipse cx="14" cy="11" rx="12" ry="4.8" transform="rotate(-23 14 11)"/><circle cx="14" cy="11" r="7.6"/><circle cx="23.6" cy="5.1" r="2.2" fill="currentColor" stroke="none"/></svg><span id="gesture">Drag to orbit</span><span class="sr">. Use the arrow keys to rotate the camera and Home to reset it.</span></span>
+          <button type="button" id="reset-camera" hidden>Reset view</button>
+          <button type="button" id="motion">Pause</button>
         </div>
       </div>
     </section>

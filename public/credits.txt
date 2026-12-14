@@ -111,7 +111,14 @@ https://www.cosmos.esa.int/web/gaia
 https://www.cosmos.esa.int/web/gaia/dpac/consortium
 https://doi.org/10.1051/0004-6361/202039657
 
-Gallery photographs
+Homepage Earth orbit
+The moving scene illustrates a circular orbit at 425 km. Lighting and
+weather are artistic. The three JPEGs in /maps/orbit are reduced copies
+of the Blue Marble overview, the MODIS-derived storm density layer and
+the Solar System Scope cloud map credited above. The cloud adaptation
+retains CC BY 4.0. The homepage star field is procedural.
+
+Gallery photographs and homepage stills
 Interastra contributors, 2026. Captured from this simulator with the
 original Meridian ship. The website JPEGs under /views are offered under
 CC BY-SA 4.0 with the same exclusions for underlying third-party works.

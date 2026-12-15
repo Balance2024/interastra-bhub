@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Saturn Run · Interastra</title>
+  <meta name="description" content="Pilot Meridian through a shifting field of ring ice. A daily flight challenge in Interastra.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#060b13">
+  <link rel="icon" href="/insignia.svg">
+  <link rel="stylesheet" href="/src/run/run.css">
+</head>
+<body data-state="loading">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <defs>
+      <path id="play" d="M6 4 20 12 6 20Z" fill="currentColor" stroke-linejoin="round"/>
+      <path id="again" d="M3 4v6h6M3.4 10A9 9 0 1 1 5 18"/>
+      <path id="expand" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>
+      <path id="shrink" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>
+      <path id="volume" d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>
+      <path id="muted" d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/>
+      <path id="help" d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.5 9.2a2.5 2.5 0 1 1 3.6 2.3c-.9.4-1.1.9-1.1 1.9M12 16.5h.01"/>
+      <path id="cup" d="M6 4h12v4q0 7-6 7T6 8ZM6 6H3q0 6 4 6m11-6h3q0 6-4 6m-5 3v5m-4 0h8"/>
+      <path id="share" d="M12 15V3M7 8l5-5 5 5M5 11H3v10h18V11h-2"/>
+      <path id="save" d="M12 3v12M7 10l5 5 5-5M4 18v3h16v-3"/>
+      <path id="film" d="M4 4h16v16H4zM4 9h16M9 4 6 9m8-5-3 5m8-5-3 5m-5 3 4 2.5-4 2.5Z"/>
+      <path id="ghost" d="M4 20V11a8 8 0 1 1 16 0v9l-4-3-4 3-4-3ZM9 10v1m6-1v1"/>
+    </defs>
+  </svg>
+  <canvas id="flight" aria-label="Meridian in Saturn’s rings"></canvas>
+  <div id="wash"></div>
+  <header>
+    <a class="brand" href="/" aria-label="Interastra home">
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="17" stroke-width="2.4"/><ellipse cx="32" cy="32" rx="29" ry="6" stroke="#ff9947" stroke-width="2.4" transform="rotate(-31 32 32)"/><circle cx="50" cy="16" r="3.1" fill="#ff9947" stroke="none"/></svg>
+      Interastra
+    </a>
+    <div class="tools">
+      <button class="round" id="sound" aria-label="Mute sound" title="Mute sound (M)"><svg><use href="#volume"/></svg></button>
+      <button class="round" id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen (F)" hidden><svg><use href="#expand"/></svg></button>
+      <button class="round" id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg><path d="M8 6v12M16 6v12" stroke-width="3"/></svg></button>
+    </div>
+  </header>
+  <main id="menu">
+    <h1>
+      <svg viewBox="0 0 514 161" role="img" aria-label="Saturn Run" class="wordmark">
+        <defs>
+          <path id="r" fill-rule="evenodd" d="M0 0H59Q77 0 77 17V29Q77 41 64 44L81 68H55L39 46H25V68H0ZM25 17V30H48Q53 30 53 26V21Q53 17 48 17Z"/>
+          <path id="u" d="M0 0H25V43Q25 50 32 50H46Q53 50 53 43V0H78V46Q78 68 54 68H24Q0 68 0 46Z"/>
+          <path id="n" d="M0 0H28L59 39V0H82V68H55L23 28V68H0Z"/>
+        </defs>
+        <g transform="translate(31,1) skewX(-11)">
+          <path d="M76 0H21Q2 0 2 18V24Q2 40 20 41L49 43Q53 43 53 47Q53 51 48 51H2L0 68H55Q78 68 78 49V43Q78 28 59 26L30 24Q26 24 26 20Q26 17 31 17H74Z"/>
+          <path fill-rule="evenodd" d="M77 68 107 0H141L173 68H147L142 56H105L100 68ZM112 40H135L123 14Z"/>
+          <path d="M153 0H228V18H203V68H178V18H153Z"/>
+          <use href="#u" x="234"/><use href="#r" x="319"/><use href="#n" x="402"/>
+          <g transform="translate(0,78) scale(1.19)" fill="#ff883d">
+            <use href="#r"/><use href="#u" x="85"/><use href="#n" x="170"/>
+            <path d="M279 0h20l-20 68h-20Z"/><path opacity=".57" d="M307 0h14l-20 68h-14Z"/><path opacity=".28" d="M329 0h8l-20 68h-8Z"/>
+          </g>
+        </g>
+      </svg>
+    </h1>
+    <p class="tagline">Dodge the ice. How long can you survive?</p>
+    <div class="actions">
+      <button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>Starting engines…</span></button>
+      <button class="plain" id="instructions" disabled><svg><use href="#help"/></svg>How to play</button>
+    </div>
+    <div class="bestline"><svg><use href="#cup"/></svg>Personal best <b id="best">0:00.00</b>
+      <button id="ghost-toggle" aria-pressed="true" hidden><svg><use href="#ghost"/></svg><span>Ghost on</span></button>
+    </div>
+  </main>
+  <footer id="daily"><span class="stamp"></span>Daily course <b id="date"></b></footer>
+  <section id="cockpit" hidden aria-label="Flight instruments">
+    <div id="score" aria-label="Survival time"><strong id="elapsed">0:00.00</strong></div>
+    <div id="stageName"></div>
+    <div id="feedback" hidden></div>
+    <div id="instruments"><div><strong id="speed">0</strong> <span>m/s</span></div><div class="bar"><div id="throttle"></div></div></div>
+    <div id="progress"><div id="chain"></div><b id="distance">0.00</b> km</div>
+    <div id="hint"></div>
+    <button class="round" id="stop-replay" aria-label="Close replay" title="Close replay" hidden><svg><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </section>
+  <section id="panel" hidden>
+    <div id="eyebrow" hidden></div>
+    <h2 id="heading"></h2>
+    <p id="summary"></p>
+    <div class="actions">
+      <button id="go" class="primary"></button>
+      <button id="back" class="secondary">Main menu</button>
+    </div>
+    <div id="finish-actions" hidden>
+      <button class="plain" id="watch"><svg><use href="#film"/></svg>Replay</button>
+      <button class="plain" id="save-clip" hidden><svg><use href="#save"/></svg>Save clip</button>
+      <button class="plain" id="share-score"><svg><use href="#share"/></svg><span>Share score</span></button>
+    </div>
+    <div id="share-status" role="status"></div>
+    <textarea id="manual-copy" aria-label="Copy challenge" readonly hidden></textarea>
+  </section>
+  <aside id="failure" role="alert" hidden>
+    <h2>Flight unavailable</h2><p id="message"></p>
+    <button id="reload" class="primary">Reload</button>
+  </aside>
+  <div class="sr" id="announce" aria-live="polite"></div>
+  <script type="module" src="/src/run/main.ts"></script>
+</body>
+</html>

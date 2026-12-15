@@ -3,6 +3,11 @@ INTERASTRA    /    MERIDIAN
 Original hull, flight deck, instruments, shaders, navigation, flight
 software and synthesized cabin audio for the public beta.
 
+Saturn Run
+Original Meridian model, procedural ice, shaders, artwork and Web Audio
+effects. Saturn uses the Solar System Scope texture (CC BY 4.0) with
+simulated illumination and the Voyager 2 ring profile credited below.
+
 Creator portraits, comparisons and silent previews
 Rendered with Interastra and the included worlds. Star fields use the
 HYG data credited below. World package credits apply, including the

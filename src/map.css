@@ -33,6 +33,21 @@ box-shadow:0 0 0 2px #101418,0 0 0 100vmax #01030591,0 16px 50px 10px #0009,inse
 .sky{outline:none;position:relative;flex:1;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 40% 40%,#0c182454 12%,transparent 69%),linear-gradient(156deg,#040a10,#050b13 42%,#03070c)}
 #orrery{width:100%;height:100%;cursor:grab;touch-action:none}
 #orrery:active{cursor:grabbing}
+#ringHint:not([hidden]){display:flex;position:absolute;left:15px;top:13px;gap:10px;pointer-events:none;align-items:center;text-shadow:0 1px 5px #000;color:#ffd398;padding:7px 13px;font-size:14px;line-height:1.27}
+#ringHint small{display:block;font-size:11px;color:#b3c5d0}
+#chart.mobile #ringHint{left:calc(50% - 22px);top:auto;bottom:9px;transform:translateX(-50%);height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
+#chart.mobile #ringHint:not([hidden])~.gestures{display:none}
+@container sky (max-width:388px){
+  #chart.mobile #ringHint{font-size:12px;padding-inline:6px}
+  #chart.mobile #ringHint svg{display:none}
+}
+@container sky (max-width:344px){
+  #chart.mobile #ringHint{font-size:11px;padding-inline:4px}
+  #chart.mobile #ringHint small{font-size:9px}
+}
+@container sky (max-width:317px){
+  #chart.mobile #ringHint{left:auto;right:8px;top:8px;bottom:auto;transform:none}
+}
 #labels{position:absolute;inset:0;pointer-events:none}
 .label,#pin{position:absolute;top:0;left:0;text-shadow:0 1px 5px #010409,0 0 5px #010409;line-height:1;letter-spacing:.018em}
 .glass .label{pointer-events:auto;color:#e1edf3;font-size:14px;padding:7px 11px;border-radius:4px}

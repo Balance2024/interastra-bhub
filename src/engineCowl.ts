@@ -107,6 +107,7 @@ function inspection(t:Tools,x:number,rs:Row[],a:number,b:number){
 function shoulderMark(port:boolean){
   // The paint is sampled directly on the curved plate in plate coordinates.
   const surface=enamel(0xd7cebd)
+  if(!globalThis.document)return surface
   const cv=document.createElement('canvas')
   cv.width=512;cv.height=1024
   const c=cv.getContext('2d')!

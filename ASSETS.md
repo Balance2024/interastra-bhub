@@ -18,3 +18,9 @@ Only the files listed by category below are distributed. The [full credits and l
 | `downloads/` | Creator 1.0.0 skill, standalone tools, source, evaluations, examples and checksums. See each archive's notices and the full examples NOTICE.md for individual attribution and exceptions. |
 
 The simulator uses Three.js, Astronomy Engine and Zod under their MIT notices. The audio mix uses Web Audio synthesis. Speech is optional and uses supported local device services. No recorded dialogue, sampled sound library, external voice model, third-party spacecraft, private project history or private flight recording is included.
+
+### Saturn Run
+
+The race uses the existing Solar System Scope Saturn map (CC BY 4.0) and the Voyager 2 opacity data credited above. The stars, ring debris, light, trails, audio and title artwork are original. The ice motion is a simulation. The game uses no photographs of individual ring fragments.
+
+The runtime assets in `src/run/` are reproducible with Node.js 24. Run `node tools/run/meridian.mjs` to simplify the original Meridian hull and bake ambient occlusion into `meridian.bin.gz`. This offline step uses the meshoptimizer simplifier distributed with Three.js. Run `node tools/run/frost.mjs` to rebuild the procedural normal, roughness and fracture map in `frost.png`.

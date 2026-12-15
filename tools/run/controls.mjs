@@ -1,0 +1,80 @@
+import {chromium,webkit} from 'playwright'
+import {strict as assert} from 'node:assert'
+import {mkdir,writeFile} from 'node:fs/promises'
+import {daySeed} from '../../src/run/course.ts'
+import {storageKey,decode} from '../../src/run/recorder.ts'
+const [name='controls',engine='chromium',port=4632]=process.argv.slice(2)
+const out='../artifacts/saturn-run/'+name+'/controls-'+engine
+await mkdir(out,{recursive:true})
+const browser=await (engine==='webkit'?webkit:chromium).launch({args:engine==='webkit'?[]:['--use-gl=angle','--use-angle=metal']})
+const page=await browser.newPage({viewport:{width:1120,height:700}})
+const errors=[]
+page.on('pageerror',e=>errors.push(e.message))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+const snap=tag=>page.screenshot({path:out+'/'+tag+'.jpg',type:'jpeg',quality:94})
+const state=which=>page.waitForSelector('body[data-state="'+which+'"]',{timeout:18000})
+const wait=ms=>page.waitForTimeout(ms)
+const until=meters=>page.waitForFunction(n=>Number(document.getElementById('distance').textContent)*1000>=n,meters,{timeout:5000})
+try{
+  await page.goto('http://127.0.0.1:'+port+'/saturn-run/')
+  await state('title')
+  const report=await page.evaluate(()=>{
+    const gl=document.querySelector('#flight').getContext('webgl2')
+    return {renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),types:['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1.42E01F','video/mp4','video/webm;codecs=vp9'].filter(t=>MediaRecorder.isTypeSupported(t))}
+  })
+  report.browser=browser.version()
+  console.log(report)
+  await page.keyboard.press('m')
+  assert.equal(await page.getAttribute('#sound','aria-label'),'Enable sound')
+  await page.keyboard.press('m')
+  await page.keyboard.press('Space')
+  await state('flying')
+  await until(40)
+  await page.keyboard.down('s')
+  await until(60);await snap('pull-s')
+  await page.keyboard.up('s')
+  await until(90)
+  await page.keyboard.down('ArrowDown')
+  await until(119);await snap('pull-down')
+  await page.keyboard.up('ArrowDown')
+  await until(150)
+  await page.keyboard.down('w')
+  await page.keyboard.down('d')
+  await until(185);await snap('dive-w-bank')
+  await page.keyboard.up('w')
+  await page.keyboard.up('d')
+  await until(215)
+  await page.keyboard.down('ArrowUp')
+  await page.keyboard.down('ArrowLeft')
+  await until(246);await snap('dive-up-bank')
+  await page.keyboard.up('ArrowUp')
+  await page.keyboard.up('ArrowLeft')
+  await until(315)
+  await page.keyboard.press('p')
+  await state('paused')
+  const before=await page.textContent('#elapsed')
+  await wait(450)
+  assert.equal(before,await page.textContent('#elapsed'))
+  report.pause=before
+  await page.keyboard.press('p')
+  await state('flying')
+  await until(475);await snap('warning')
+  await state('result')
+  const recording=decode(await page.evaluate(key=>localStorage.getItem(key),storageKey),daySeed())
+  assert.ok(recording)
+  // Keys are pressed at distances on the HUD. Check the settled position
+  // before the next input, independent of the throttle curve.
+  const points=[25,82,141,207,285].map(s=>recording.points.find(p=>p.s>=s))
+  report.points=points
+  report.result=await page.textContent('#heading')
+  console.log(report.result,points.map(p=>[Math.round(p.x),Math.round(p.y)]),errors)
+  await writeFile(out+'/report.json',JSON.stringify({...report,errors},null,2))
+  assert.ok(points[1].y>points[0].y+8&&points[2].y>points[1].y+7,'S and Down should both climb')
+  assert.ok(points[3].y<points[2].y-9&&points[4].y<points[3].y-8,'W and Up should both dive')
+  assert.ok(points[3].x>points[2].x+15&&points[4].x<points[3].x-15,'D should go right and Left should go left')
+  assert.deepEqual(errors,[])
+  await page.keyboard.press('Space');await state('flying')
+  await until(30)
+  await page.keyboard.press('Escape');await state('paused')
+  await page.click('#back');await state('title')
+}finally{await browser.close()}

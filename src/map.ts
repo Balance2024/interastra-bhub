@@ -83,6 +83,10 @@ const html=`
         <canvas id="ink"></canvas><div id="labels"></div>
         <div id="pin"><span></span>Ship</div>
         <div id="intercept" hidden></div>
+        <div id="ringHint" hidden>
+          <svg aria-hidden="true" viewBox="0 0 20 16" width="20" height="16" fill="currentColor"><path d="M5 0h5L5 16H0z"/><path d="M12 0h3l-5 16H7z" opacity=".72"/><path d="M17 0h2l-5 16h-2z" opacity=".5"/></svg>
+          <span>Saturn Run<small>Play in Saturn orbit</small></span>
+        </div>
         <div class="map-tools"><button id="fitRoute" title="Fit route · R" aria-label="Fit route"><svg viewBox="0 0 20 20" width="19" fill="none" stroke="currentColor" stroke-width="1.45"><path d="M2 7V2h5m6 16h5v-5M4 15l12-10"/><circle cx="4" cy="15.5" r="2" fill="#09121a"/><circle cx="16" cy="4.5" r="2" fill="#09121a"/></svg></button><button id="zoomIn" title="Zoom in">+</button><button id="zoomOut" title="Zoom out">−</button></div>
         <div class="map-note">Schematic scale <i></i> <span id="plotGuide">Drag to orbit</span><i></i> <span id="plotHelp">Scroll to zoom</span></div>
         <div class="handset flight-keys">
@@ -347,6 +351,7 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     write('#commitLabel',active?'Back to cockpit':f.trip?'Change course':'Engage autopilot')
     write('#speedName',active?'Current speed':'Peak speed')
     write('#target',body.name)
+    get('#ringHint').hidden=!system.solar||body.id!=='sol.saturn'
     write('#distance',reading(f.position.distanceTo(center(selected,f.t)))+' away')
     const pct=limit/light*100
     write('#percent',Number(pct.toFixed(pct<5?2:1))+'% c')

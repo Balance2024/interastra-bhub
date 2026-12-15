@@ -1,0 +1,20 @@
+#runBeacon{
+  position:fixed;left:0;top:0;z-index:2;border-radius:50%;touch-action:manipulation;
+  text-decoration:none;color:#fff3da;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 0 24px #ff96342e,inset 0 0 16px #ff982626
+}
+#runBeacon span{
+  position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(calc(-50% + var(--shift)));
+  display:flex;align-items:center;gap:7px;white-space:nowrap;padding:7px 11px;
+  background:linear-gradient(100deg,#1b1c1fe8,#0b1017f2);border:1px solid #ffbb686b;
+  border-radius:5px;font-size:13px;font-weight:600;letter-spacing:.02em;line-height:1.2;
+  box-shadow:0 2px 12px #0005
+}
+#runBeacon.above span{top:auto;bottom:calc(100% + 7px)}
+#runBeacon svg{color:#ffbf72}
+#runBeacon:is(:focus-visible,:hover){box-shadow:0 0 29px #ff983762,inset 0 0 20px #ff982631}
+#runBeacon:focus-visible{outline:2px solid white;outline-offset:3px}
+#runBeacon:is(:focus-visible,:hover) span{border-color:#ffc27b;color:white;background:#281f16}
+@media(max-height:500px){
+  #runBeacon span{padding:5px 8px;font-size:12px}
+}

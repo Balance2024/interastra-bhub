@@ -6,6 +6,6 @@ export default defineConfig({
   appType:'mpa',
   plugins:[localFlights],
   build:{
-    rolldownOptions:{input:{home:resolve('index.html'),creator:resolve('creator/index.html'),play:resolve('play/index.html'),privacy:resolve('privacy/index.html')}}
+    rolldownOptions:{input:{home:resolve('index.html'),creator:resolve('creator/index.html'),play:resolve('play/index.html'),privacy:resolve('privacy/index.html'),saturnRun:resolve('saturn-run/index.html')}}
   }
 })

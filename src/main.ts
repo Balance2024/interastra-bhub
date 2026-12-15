@@ -535,11 +535,16 @@ window.addEventListener('touchend',e=>{
   if(!started||interrupted||!ready)return
   if(drag?.hot!=='mute'&&!(e.target instanceof Element&&e.target.closest('#chartSound')))sound.activate()
 },{passive:true})
+g.beacon.link.onclick=()=>{resetKeys();save();g.beacon.link.blur()}
 enter.onclick=()=>toggle(true)
 const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
 const flightKeys=['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 window.addEventListener('keydown',e=>{
   if(interrupted||!ready||e.metaKey||e.altKey||document.querySelector('#library[open]')||e.target===worldsButton&&['Enter','Space'].includes(e.code))return
+  if(e.target===g.beacon.link){
+    if(e.code==='Enter')return
+    if(e.code==='Space'){e.preventDefault();if(!e.repeat)g.beacon.link.click();return}
+  }
   sound.activate();tooltip()
   if(dialog.isOpen()){if(e.code==='Escape'){e.preventDefault();dialog.dismiss()}return}
   if(nav.isOpen()){if(!e.repeat||e.code.startsWith('Arrow'))nav.keyboard(e);return}
@@ -750,7 +755,9 @@ function frame(now:number){
   g.display.frame(now,document.hidden||g.cut.active||planning||dialog.isOpen(),g.loadClass)
   if(!planning||g.cut.active||now-lastScene>=32){
     lastScene=now
-    g.draw(settings.lights,drive,seat,d,motion)
+    const showBeacon=active.solar&&f.anchor&&bodies[f.anchor.body].id==='sol.saturn'&&
+      started&&!settings.hidden&&!planning&&!dialog.isOpen()&&!document.querySelector('#library[open]')
+    g.draw(settings.lights,drive,seat,d,motion,showBeacon?orbitAim()?.rotation:undefined)
   }
   nav.draw(now,seatedOnce)
   if(!ready){
@@ -771,6 +778,7 @@ function frame(now:number){
 const lost=new Set<HTMLCanvasElement>()
 function interrupt(reason:string,label?:string){
   metrics.pause()
+  g.beacon.hide()
   interrupted=true
   resetKeys()
   if(dialog.isOpen())dialog.dismiss()

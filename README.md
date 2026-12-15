@@ -18,6 +18,20 @@ With the [timing service](verification/README.md) running, the flight computer s
 
 Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape touch controls are experimental. A cold Solar System visit loads approximately 26 MB. Automatic rendering targets 30 FPS. The web edition uses smaller textures, the original Meridian hull and synthesized audio. Optional speech depends on device support.
 
+## Saturn Run
+
+Open `/saturn-run/` on the local build or choose **Saturn Run** from the homepage. During an exploration flight, select Saturn on the cockpit chart and engage autopilot. Once in Saturn orbit, click or tap the floating **Enter Saturn Run** beacon in the cockpit or exterior view. The race opens in its own tab while your ship continues orbiting. Use **R** to recenter the view or **H** to hide and restore the beacon. Its ring fragments and lighting are illustrative.
+
+Stay alive as long as you can. The ship starts at 84 m/s relative to the rings and gradually accelerates toward 218 m/s. You can keep climbing, diving or steering sideways as far as you like. Moving ice fills the space in every direction. Pick any gap. An amber reflection warns of an approaching collision on your current heading. A close pass eases the speed up by as much as 12%. Another skim extends the boost. Only an impact ends the run.
+
+Your time in flight decides your personal best and which run becomes the daily ghost. The clock stops when you pause. The instruments also show forward speed and distance through the rings. The field changes at midnight UTC. Earlier distance records stay in separate browser storage.
+
+- **Keyboard** — A/D or ←/→ steer. S or ↓ pulls up. W or ↑ dives. Space starts, pauses, resumes or retries. M toggles sound and F enters fullscreen when available.
+- **Mouse and touch** — Drag in the direction you want to fly. Hold to keep steering and release to level out. Moving the mouse without clicking also steers. Rest at the screen edge to keep going. Both orientations work. Rotating a touch device pauses the run.
+- **After impact** — Try again immediately or select **Replay**. Let playback finish to enable **Save clip** in browsers that support recording. The game keeps the last five seconds in memory. Your best time and the optional ghost of the day's longest run stay in this browser. The ghost stores up to 30 minutes of movement. The score has no time limit.
+
+With a built copy, run `node tools/run/local.mjs --server-only`. Open [the local race](http://127.0.0.1:4631/saturn-run/) on this computer. To play on your phone, open [phone preview controls](http://127.0.0.1:4634/) on the computer and start the preview. Scan the QR code or use the displayed address on the same private Wi-Fi network. This serves only the race on a private IPv4 interface. Stop the preview when finished. The link expires after one hour without a request. Restart the preview to pick up a rebuild.
+
 ## Worlds and Creator
 
 Choose **Review & install** in the [gallery](https://interastra.online/#worlds), or open **Worlds → Choose package** to select a local `.interastra` file. Review the author, revision, warnings, credits and terms. Choose **Install world → Development preview → Enter Cockpit**. For a first trip in Still Measure, try Coda in Standard orbit.

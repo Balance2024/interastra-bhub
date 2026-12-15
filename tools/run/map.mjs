@@ -33,7 +33,7 @@ try{
     await page.waitForSelector('#startup',{state:'hidden',timeout:60000})
     await snap('home')
     await tap('#orbit-menu-trigger')
-    assert.ok(await page.locator('#orbit-menu a[href="/saturn-run/"]').isVisible())
+    assert.equal(await page.locator('#orbit-menu a[href="/saturn-run/"]').count(),0)
     await tap('#orbit-menu-flight')
     await tap('#enter')
     await page.waitForFunction(()=>performance.getEntriesByName('flight.seated').length>0)

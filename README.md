@@ -6,7 +6,7 @@
 
 Interastra is an open-source, real-time space simulator. You fly Meridian, a civilian exploration ship. Set a course on the cockpit map and watch a planet come up over the windscreen. Switch to the exterior view to see the ship in orbit.
 
-The homepage opens on the exterior of Meridian in Earth orbit or at your saved position. Click the exterior to board and click the windshield to switch back. Drag to move the camera. After boarding on desktop, the camera button beside **Menu** switches views even when you're looking away from the windshield. **Menu** also gives you access to Flight, the Worlds navigation map, Saturn Run and Creator.
+The homepage opens on the exterior of Meridian in Earth orbit or at your saved position. Click the exterior to board and click the windshield to switch back. Drag to move the camera. After boarding on desktop, the camera button beside **Menu** switches views even when you're looking away from the windshield. **Menu** gives you access to Flight, the Worlds navigation map and Creator.
 
 ## First flight
 
@@ -20,7 +20,7 @@ Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape t
 
 ## Saturn Run
 
-Open `/saturn-run/` on the local build or choose **Saturn Run** from the homepage. During an exploration flight, select Saturn on the cockpit chart and engage autopilot. Once in Saturn orbit, click or tap the floating **Enter Saturn Run** beacon in the cockpit or exterior view. The race opens in its own tab while your ship continues orbiting. Use **R** to recenter the view or **H** to hide and restore the beacon. Its ring fragments and lighting are illustrative.
+During an exploration flight, select Saturn on the cockpit chart and engage autopilot. Once in Saturn orbit, click or tap the floating **Enter Saturn Run** beacon in the cockpit or exterior view. The race opens in its own tab while your ship continues orbiting. The public race page requires a saved Saturn orbit. Use **R** to recenter the view or **H** to hide and restore the beacon. Its ring fragments and lighting are illustrative.
 
 Stay alive as long as you can. The ship starts at 84 m/s relative to the rings and gradually accelerates toward 218 m/s. You can keep climbing, diving or steering sideways as far as you like. Moving ice fills the space in every direction. Pick any gap. An amber reflection warns of an approaching collision on your current heading. A close pass eases the speed up by as much as 12%. Another skim extends the boost. Only an impact ends the run.
 

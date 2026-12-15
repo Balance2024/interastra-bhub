@@ -36,7 +36,6 @@ export function orbitMenu({release,switchView,exterior,worlds}:Controls){
     <nav aria-label="Destinations">
       <button type="button" id="orbit-menu-flight" aria-current="page">FLIGHT</button>
       <button type="button" id="orbit-menu-worlds">WORLDS</button>
-      <a href="/saturn-run/">SATURN RUN</a>
       <a href="/creator/">CREATOR</a>
     </nav>`
   tools.append(camera,trigger)

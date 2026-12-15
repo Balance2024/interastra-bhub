@@ -6,6 +6,7 @@ import {FlightTape,pace,saveGhost,loadGhost,type Recording} from './recorder.ts'
 import {Replay,type Cue} from './replay.ts'
 import {saveClip,type Movie} from './clip.ts'
 import {drag,keyboard,pilotKeys} from './steering.ts'
+import {canEnterRun} from './access.ts'
 
 const el=(id:string)=>document.getElementById(id)!
 const button=(id:string)=>el(id) as HTMLButtonElement
@@ -377,4 +378,11 @@ async function boot(){
     failure('Saturn Run needs WebGL 2. Enable hardware acceleration and reload in a recent browser.')
   }
 }
-void boot()
+let savedFlight:string|null=null
+try{savedFlight=localStorage.getItem('space-explorer.flight.2')}catch{}
+if(canEnterRun(location.hostname,savedFlight))void boot()
+else{
+  failure('Fly to Saturn, then enter the run from the beacon in orbit.')
+  button('reload').textContent='Go to flight'
+  button('reload').onclick=()=>location.assign('/')
+}

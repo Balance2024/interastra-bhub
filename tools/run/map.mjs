@@ -21,7 +21,7 @@ try{
     const tap=selector=>touch?page.tap(selector):page.click(selector)
     const snap=tag=>page.screenshot({path:out+'/'+size+'-'+tag+'.jpg',type:'jpeg',quality:94})
     const openChart=()=>touch?page.touchscreen.tap(width*.5,height*.69):page.keyboard.press('n')
-    const switchView=()=>touch?page.touchscreen.tap(width*.5,height*.33):page.keyboard.press('c')
+    const switchView=()=>touch?page.touchscreen.tap(width*.5,height*.33):page.click('#switch-view')
     const flight=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('space-explorer.flight.2')).flight)
     const beacon=page.locator('#runBeacon')
     const visible=()=>beacon.waitFor({state:'visible'})
@@ -30,10 +30,11 @@ try{
     // optional Vite clock service runs in real time, outside Playwright.
     await page.route('**/_flight/**',route=>route.abort('internetdisconnected'))
     await page.goto(origin+'/')
-    await page.waitForTimeout(930)
+    await page.waitForSelector('#startup',{state:'hidden',timeout:60000})
     await snap('home')
-    assert.equal(await page.locator('a[href="/saturn-run/"]').count(),1)
-    await tap('.intro a[href="/play/"]')
+    await tap('#orbit-menu-trigger')
+    assert.ok(await page.locator('#orbit-menu a[href="/saturn-run/"]').isVisible())
+    await tap('#orbit-menu-flight')
     await tap('#enter')
     await page.waitForFunction(()=>performance.getEntriesByName('flight.seated').length>0)
     report.gpu=await page.evaluate(()=>{

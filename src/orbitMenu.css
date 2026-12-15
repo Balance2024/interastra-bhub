@@ -1,0 +1,54 @@
+#flight-tools{
+  position:fixed;z-index:19;top:calc(21px + env(safe-area-inset-top));right:calc(20px + env(safe-area-inset-right));
+  display:flex;align-items:center
+}
+#flight-tools button{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;
+  padding:0 13px;color:#fff;font:400 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 4px #000,0 0 14px #000;transition:opacity .2s
+}
+#switch-view{width:136px;position:relative}
+#switch-view svg{filter:drop-shadow(0 1px 3px #000)}
+#switch-view::after{content:"";position:absolute;right:0;width:1px;height:12px;background:#ffffff59}
+#flight-tools button:hover{opacity:.76}
+.orbit-home:has(#startup:not([hidden],.ready),#orbit-menu[open],#panel[open],#library[open],#chart.expanded) :is(#flight-tools,#enter){display:none}
+@media not all and (any-pointer:fine){#flight-tools #switch-view{display:none}}
+.orbit-home #enter{
+  bottom:calc(7% + env(safe-area-inset-bottom));padding:12px 7px;background:none;border:0;box-shadow:none;
+  border-radius:0;backdrop-filter:none;color:#fff;font-size:12px;font-weight:400;letter-spacing:.2em;
+  text-shadow:0 2px 12px #000,0 0 24px #000
+}
+.orbit-home #enter:hover{box-shadow:none;color:#fff;opacity:.72}
+.orbit-home #notice{background:#03060b96;box-shadow:none;color:#fff;font-size:12px;letter-spacing:.1em;max-width:88vw}
+#orbit-menu{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;
+  border:0;color:#fff;background:linear-gradient(90deg,transparent 27%,#02050a25 62%,#02050ab8 100%);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif
+}
+#orbit-menu::backdrop{background:#02050a33}
+#orbit-menu-close{
+  position:absolute;top:calc(21px + env(safe-area-inset-top));right:calc(27px + env(safe-area-inset-right));
+  width:44px;height:44px;color:#fff;font-size:27px;font-weight:200;line-height:1;text-shadow:0 2px 12px #000
+}
+#orbit-menu nav{
+  position:absolute;right:clamp(30px,8vw,140px);top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:flex-start;gap:clamp(20px,4vh,38px);width:min(260px,40vw)
+}
+#orbit-menu nav>*{
+  display:block;padding:4px 2px;color:#fff;text-align:left;text-decoration:none;white-space:nowrap;
+  font:400 clamp(15px,1.35vw,21px)/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  letter-spacing:.17em;text-shadow:0 2px 14px #000;transition:opacity .2s ease
+}
+#orbit-menu nav>*:hover{opacity:.65}
+#orbit-menu nav>[aria-current]::after{content:"";display:block;width:100%;height:1px;margin-top:7px;background:#fff}
+#orbit-menu :focus-visible,#flight-tools :focus-visible,.orbit-home #enter:focus-visible{outline:1px solid #fff;outline-offset:3px}
+@media(max-width:700px){
+  #flight-tools{top:calc(9px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+  #flight-tools button{font-size:11px}
+  .orbit-home #enter{bottom:calc(6% + env(safe-area-inset-bottom));font-size:11px}
+  #orbit-menu{background:linear-gradient(90deg,#02050a08,#02050a44 48%,#02050aa8)}
+  #orbit-menu-close{top:calc(11px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
+  #orbit-menu nav{right:clamp(26px,12vw,70px);width:min(230px,68vw);gap:clamp(25px,5vh,48px)}
+  #orbit-menu nav>*{font-size:clamp(16px,4.3vw,21px)}
+}
+@media(prefers-reduced-motion:reduce){#orbit-menu nav>*,#flight-tools button{transition:none}}

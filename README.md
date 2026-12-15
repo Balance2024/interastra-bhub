@@ -1,12 +1,12 @@
 # Interastra
 
-[Play in a browser](https://interastra.online/play/) · [Explore 15 worlds](https://interastra.online/#worlds) · [Open Creator](https://interastra.online/creator/) · [Submit a world](CONTRIBUTING.md)
+[Play in a browser](https://interastra.online/play/) · [Explore 15 worlds](https://interastra.online/creator/#worlds) · [Open Creator](https://interastra.online/creator/) · [Submit a world](CONTRIBUTING.md)
 
 ![Meridian leaving the sunlit side of Earth](public/views/earth.jpg)
 
 Interastra is an open-source, real-time space simulator. You fly Meridian, a civilian exploration ship. Set a course on the cockpit map and watch a planet come up over the windscreen. Switch to the exterior view to see the ship in orbit.
 
-On the homepage, drag or swipe horizontally to orbit Meridian. Use the arrow keys with the scene focused, Home to reset and Space to pause. The preview uses its own exterior camera and never reads or writes a flight. Reduced-motion and data-saving preferences start with a still frame. Choose **Start orbit** to enable motion.
+The homepage opens on the exterior of Meridian in Earth orbit or at your saved position. Click the exterior to board and click the windshield to switch back. Drag to move the camera. After boarding on desktop, the camera button beside **Menu** switches views even when you're looking away from the windshield. **Menu** also gives you access to Flight, the Worlds navigation map, Saturn Run and Creator.
 
 ## First flight
 
@@ -34,7 +34,7 @@ With a built copy, run `node tools/run/local.mjs --server-only`. Open [the local
 
 ## Worlds and Creator
 
-Choose **Review & install** in the [gallery](https://interastra.online/#worlds), or open **Worlds → Choose package** to select a local `.interastra` file. Review the author, revision, warnings, credits and terms. Choose **Install world → Development preview → Enter Cockpit**. For a first trip in Still Measure, try Coda in Standard orbit.
+Choose **Review & install** in the [gallery](https://interastra.online/creator/#worlds), or open the pilot guide with **?** and choose **Worlds → Choose package** to select a local `.interastra` file. Review the author, revision, warnings, credits and terms. Choose **Install world → Development preview → Enter Cockpit**. For a first trip in Still Measure, try Coda in Standard orbit.
 
 A preview opens in another tab with its own flight. Saves and installed packages live in browser storage for this origin. Export worlds before clearing site data. A matching package revision is required to resume a saved preview. There is no automatic publication or account sync.
 
@@ -57,7 +57,7 @@ npm run build
 npm run preview -- --host 127.0.0.1
 ```
 
-Open the URL Vite prints. The homepage is at `/`, the game at `/play/` and the library at `/play/?worlds`. Use `npm run dev` during development. Production hosting needs HTTPS, the complete contents of `dist/` at the site root and directory index handling. Serve `.gz` data as binary without HTTP Content-Encoding, since the client decompresses it. Apply [the response headers](public/_headers) on hosts supporting them. Keep missing assets as 404s.
+Open the URL Vite prints. Both `/` and `/play/` use the same flight. The homepage starts outside the ship, while `/play/` restores the saved view. The library is at `/play/?worlds`. Use `npm run dev` during development. Production hosting needs HTTPS, the complete contents of `dist/` at the site root and directory index handling. Serve `.gz` data as binary without HTTP Content-Encoding, since the client decompresses it. Apply [the response headers](public/_headers) on hosts supporting them. Keep missing assets as 404s.
 
 Vite starts a local timing service with a temporary key on loopback. For the standalone Cloudflare Worker, run `npm run build:flight` separately and follow the [service instructions](verification/README.md). No signing key belongs in the static site.
 
@@ -67,7 +67,7 @@ The tests exercise orbital mechanics, speed limits, flight recovery, server timi
 
 The Solar System uses JPL-derived states for 2019–2048 and approximations beyond. Gallery systems use simplified orbits. Some are fictional, and even worlds based on observations contain speculative surface features. Weather, drives, lensing and flight assistance are illustrative. This simulator is for entertainment and learning.
 
-The beta ships the flight engine, open world format and Creator. [Phase 3](https://interastra.online/#roadmap) will focus on travelling between installed worlds via the cockpit chart and wormholes. Each world launches separately today.
+The beta ships the flight engine, open world format and Creator. Phase 3 will focus on travelling between installed worlds via the cockpit chart and wormholes. Each world launches separately today.
 
 ## Licensing
 

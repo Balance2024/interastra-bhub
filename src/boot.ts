@@ -18,6 +18,11 @@ worlds.onclick=()=>void library()
 // Exercise the actual canvas before loading the simulation. Three reuses the
 // same WebGL2 context. A failed start must never overwrite a saved journey.
 async function start(){
+  // Bookmarks to the old gallery must not take control from a flying tab.
+  if(!location.search&&(location.pathname==='/'||location.pathname==='/index.html')){
+    if(location.hash==='#worlds')return location.replace('/creator/#worlds')
+    if(location.hash==='#create')return location.replace('/creator/')
+  }
   const query=new URLSearchParams(location.search)
   const preview=query.has('preview')||query.has('development')
   // A library link can be opened alongside a live flight. Even importing

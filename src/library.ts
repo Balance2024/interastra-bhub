@@ -66,7 +66,7 @@ dialog.oncancel=e=>{if(writing)e.preventDefault()}
 // A close event can arrive after a same-turn reopen. Keep the new inspection.
 dialog.onclose=()=>{if(!writing&&!dialog.open){
   clear()
-  if(new URLSearchParams(location.search).has('worlds'))location.assign('/#worlds')
+  if(new URLSearchParams(location.search).has('worlds'))location.assign('/creator/#worlds')
 }}
 
 function stage(heading:string,message=''){
@@ -136,7 +136,7 @@ async function showList(message='',recent?:string){
   const directory=button('Choose folder',()=>folder.click())
   directory.id='select-folder'
   const gallery=element('a','Browse gallery','lib-gallery')
-  gallery.href='/#worlds'
+  gallery.href='/creator/#worlds'
   gallery.target='_blank'
   gallery.rel='noopener noreferrer'
   bar.append(choose,directory,gallery)

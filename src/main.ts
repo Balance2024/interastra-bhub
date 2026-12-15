@@ -20,11 +20,13 @@ import {navigation} from './map.ts'
 import {duration,speed} from './format.ts'
 import {audio,secondsSpoken,type Cue} from './sound.ts'
 import {panel,type Dialog} from './panel.ts'
+import {orbitMenu} from './orbitMenu.ts'
 import type {Instruction} from './companion.ts'
 import type {Action,PanelState} from './deck.ts'
 
 const get=<E extends HTMLElement=HTMLElement>(id:string)=>document.querySelector<E>('#'+id)!
 const canvas=get<HTMLCanvasElement>('space'),enter=get<HTMLButtonElement>('enter'),notice=get('notice')
+const home=location.pathname==='/'||location.pathname==='/index.html'
 const tip=document.createElement('div')
 tip.id='tooltip';tip.hidden=true;document.body.append(tip)
 let hover:Action|null=null,tipTimer=0
@@ -54,7 +56,6 @@ const clock=new FlightClock(active.solar&&(location.origin==='https://interastra
   ['127.0.0.1','localhost','[::1]'].includes(location.hostname)))
 const clockReady=clock.sync()
 const sessionTag=get('session')
-const worldsButton=get<HTMLButtonElement>('worlds')
 let unreadableSave:string|undefined
 // Paint the stage before synchronous geometry and shader work occupies
 // the main thread. A hidden tab can continue without waiting for a repaint.
@@ -93,7 +94,7 @@ async function library(){
   try{(await import('./library.ts')).showLibrary()}
   catch{message('World library unavailable  ·  Check the local server.',5500)}
 }
-get('manage-worlds').onclick=worldsButton.onclick=library
+get('manage-worlds').onclick=library
 let lastPhase='',wasFlying=false
 const manualSpeeds=[.001,.01,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
 const clamp=T.MathUtils.clamp
@@ -227,7 +228,7 @@ function resetFlight(){
   // Reset may be confirmed from the guide before first boarding. The
   // resulting cockpit must own the flight, inputs and save in that case too.
   resetKeys()
-  started=true;enter.hidden=true;trackingShot=false
+  started=true;trackingShot=false
   timer.clear()
   const fresh=new Flight(clock.now()/1000-epoch)
   f.restore(fresh.save(),0);stamp=(epoch+f.t)*1000
@@ -237,6 +238,7 @@ function resetFlight(){
   returning=undefined;v.yaw=v.pitch=v.shoulder=0;Object.assign(v,boarding(0));v.inside=true
   sound.stopVoice();click('start')
   settings.setting=1;settings.hidden=false
+  syncView()
   tracking=!active.solar
   g.attitude.copy(tracking?guidance():initialPose(f.t).rotation)
   save();message(bodies[active.home].name+'  ·  Orbit established')
@@ -332,6 +334,7 @@ function restore(){
 let showedReturn=false,showedForward=false
 function away(){return v.inside&&(Math.abs(v.yaw)>.32||Math.abs(v.pitch)>.25)}
 function returnHint(){
+  if(home)return
   if(!started||settings.hidden)return
   if(v.inside){
     if(!away()||showedForward)return
@@ -343,7 +346,7 @@ function returnHint(){
   document.getElementById('returnHint')?.remove()
   const hint=document.createElement('div')
   hint.id='returnHint'
-  hint.textContent=v.inside?(handheld.matches?'Tap to face forward':'Click or press R to face forward'):'Tap to return to cockpit'
+  hint.textContent=v.inside?(handheld.matches?'Tap to face forward':'Press R to face forward'):'Tap to return to cockpit'
   document.body.append(hint)
   window.setTimeout(()=>hint.remove(),4000)
 }
@@ -351,12 +354,13 @@ function toggle(inside=!v.inside){
   g.cut.begin(v.inside,!started)
   v.inside=!started||inside
   if(!started){
-    started=true;enter.hidden=true;click('start')
+    started=true;click('start')
     sound.speak('Welcome aboard. All systems ready.')
   }else if(v.inside)click('switch')
   sound.update(f,settings.power??0,settings.mute,settings.departure)
   resetKeys()
   document.getElementById('returnHint')?.remove()
+  syncView()
   returnHint()
   trackingShot=false
   save()
@@ -366,6 +370,16 @@ function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:strin
   dialog.dismiss();click('open')
   resetKeys()
   nav.open(target,pct,altitude,turn,pass)
+}
+const controls=orbitMenu({
+  release:resetKeys,
+  switchView:()=>toggle(),
+  exterior:()=>{if(v.inside)toggle(false)},
+  worlds:()=>chart()
+})
+function syncView(){
+  enter.hidden=started
+  controls.update(started,v.inside)
 }
 function manual(){
   timer.clear()
@@ -437,13 +451,13 @@ function updateHold(){
   settings.takeover=Math.min(1,(performance.now()-drag.start)/takeoverMs)
   if(settings.takeover>=1)action('takeover')
 }
-function pick(x:number,y:number):Action|null{
-  if(!v.inside)return null
+function pick(x:number,y:number):{hot:Action|null,viewTap:boolean}{
+  if(!v.inside)return {hot:null,viewTap:true}
   ray.setFromCamera(new T.Vector2(x*2/innerWidth-1,1-y*2/innerHeight),g.eye)
-  const hit=ray.intersectObjects(g.cabin.targets,false)[0]
-  if(hit)return hit.object.userData.action
-  if(settings.touchAudio&&!settings.hidden)return ray.intersectObjects(g.cabin.touchTargets,false)[0]?.object.userData.action??null
-  return null
+  const hit=ray.intersectObjects(g.cabin.targets,false)[0]??
+    (settings.touchAudio&&!settings.hidden?ray.intersectObjects(g.cabin.touchTargets,false)[0]:undefined)
+  // Keep the glass separate from instrument hits so dragging it still steers or looks around.
+  return {hot:hit?.object.userData.action??null,viewTap:!hit&&g.hitsGlass(ray)}
 }
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerleave=()=>tooltip()
@@ -454,10 +468,9 @@ canvas.onpointerdown=e=>{
   tooltip()
   trackingShot=false;returning=undefined
   canvas.setPointerCapture(e.pointerId)
-  const hot=pick(e.clientX,e.clientY)
+  const {hot,viewTap}=pick(e.clientX,e.clientY)
   // Choose the gesture once. Even if we arrive mid-swipe, a look can never
   // turn into a steering command, or a short press into a takeover.
-  const viewTap=e.pointerType==='touch'&&started&&!hot&&(!v.inside||g.hitsGlass(ray))
   const hold=e.button===0&&(hot==='takeover'||hot==='stick')?f.trip:null
   drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,id:e.pointerId,button:e.button,hot,
     moved:false,sx:0,sy:0,viewTap,start:performance.now(),hold,mode:gesture(hot,e.button)}
@@ -466,9 +479,9 @@ canvas.onpointermove=e=>{
   if(nav.isOpen()||dialog.isOpen())return
   if(!drag){
     if(e.pointerType==='touch')return
-    const hit=pick(e.clientX,e.clientY)
-    canvas.style.cursor=hit?'pointer':'grab'
-    tooltip(hit,e.clientX,e.clientY)
+    const {hot,viewTap}=pick(e.clientX,e.clientY)
+    canvas.style.cursor=hot||viewTap?'pointer':'grab'
+    tooltip(hot,e.clientX,e.clientY)
     return
   }
   if(e.pointerId!==drag.id)return
@@ -511,12 +524,13 @@ canvas.onpointerup=e=>{
       updateHold()
       if(drag)locked()
     }else if(drag.hot)action(drag.hot)
-    else if(away())centerView()
+    else if(away()&&(!drag.viewTap||e.pointerType==='touch'))centerView()
     else if(drag.viewTap&&performance.now()-drag.start<550)toggle()
   }
   if(drag?.moved){save();returnHint()}
   endDrag()
-  canvas.style.cursor=pick(e.clientX,e.clientY)?'pointer':'grab'
+  const {hot,viewTap}=pick(e.clientX,e.clientY)
+  canvas.style.cursor=hot||viewTap?'pointer':'grab'
 }
 canvas.onpointercancel=resetKeys
 canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)endDrag()}
@@ -540,7 +554,8 @@ enter.onclick=()=>toggle(true)
 const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
 const flightKeys=['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 window.addEventListener('keydown',e=>{
-  if(interrupted||!ready||e.metaKey||e.altKey||document.querySelector('#library[open]')||e.target===worldsButton&&['Enter','Space'].includes(e.code))return
+  if(interrupted||!ready||e.metaKey||e.altKey||controls.menu.open||document.querySelector('#library[open]'))return
+  if(e.target instanceof Node&&controls.tools.contains(e.target)&&['Enter','Space'].includes(e.code))return
   if(e.target===g.beacon.link){
     if(e.code==='Enter')return
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)g.beacon.link.click();return}
@@ -762,12 +777,12 @@ function frame(now:number){
   nav.draw(now,seatedOnce)
   if(!ready){
     ready=true
-    enter.hidden=started
+    syncView()
     returnHint()
-    worldsButton.hidden=!active.solar
     performance.mark('flight.frame')
     metrics.ready(resumed)
     flightReady()
+    if(home&&location.hash==='#help')showDialog('help')
   }
   if(started)metrics.frame()
   if(!seatedOnce&&started&&v.inside&&!g.cut.active){
@@ -781,6 +796,7 @@ function interrupt(reason:string,label?:string){
   g.beacon.hide()
   interrupted=true
   resetKeys()
+  controls.menu.close()
   if(dialog.isOpen())dialog.dismiss()
   if(nav.isOpen())nav.close()
   sound.stopVoice()
@@ -822,6 +838,19 @@ function loop(now:number){
 const pilot=watch(()=>interrupt('A newer tab has control of this flight.','Resume here'),
   session?'interastra.owner.'+active.id+'.'+session.digest:undefined)
 restore()
+// Keep the saved exterior framing on journeys and at other worlds. The
+// offset that reveals Earth's sunlit limb can push Saturn's beacon offscreen.
+if(started&&home){
+  v.inside=false
+  v.yaw=v.pitch=0
+  if(active.solar&&f.anchor?.body===active.home&&watching===undefined){
+    following=false
+    Object.assign(v,framing())
+    v.az+=.38
+    v.elevation=clamp(v.elevation+.06,-1.45,1.45)
+    v.distance=50
+  }
+}
 stamp=(epoch+f.t)*1000
 await paintStage(94,'Preparing the first view')
 requestAnimationFrame(loop)

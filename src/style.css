@@ -63,9 +63,6 @@ body:has(#chart.expanded) #notice{top:1.1%;font-size:13px;padding:5px 13px;max-w
 #tooltip{position:fixed;pointer-events:none;z-index:3;background:#081117f5;padding:8px 12px;border:1px solid #96b0c13d;border-radius:5px;color:#ffe3be;letter-spacing:.015em;font-size:13px;white-space:pre;box-shadow:0 4px 16px #0006}
 
 #recover-worlds,#cancel-start{color:var(--amber);text-decoration:underline;text-underline-offset:4px}
-#session,#worlds{position:fixed;left:24px;bottom:24px;border-radius:5px;color:#f3e7d3;display:inline-flex;align-items:center;gap:9px;background:#06101ac9;border:1px solid #acc8de45;backdrop-filter:blur(12px);font:500 13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;padding:8px 16px;letter-spacing:.02em}
-#session{bottom:16px;left:16px;pointer-events:none;padding:5px 10px;font-size:12px;letter-spacing:.055em;opacity:.86}
+#session{position:fixed;left:16px;bottom:16px;border-radius:5px;color:#f3e7d3;display:inline-flex;align-items:center;gap:9px;background:#06101ac9;border:1px solid #acc8de45;backdrop-filter:blur(12px);font:500 12px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;padding:5px 10px;letter-spacing:.055em;pointer-events:none;opacity:.86}
 #session:before{content:"";width:5px;height:5px;border-radius:50%;background:#ffc27d}
-#worlds:hover{color:var(--amber);border-color:#ffd193}
-#worlds:before{content:"";width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 67% 33%,#ffd2a1 0 2px,transparent 2.6px);border:1px solid #b1bfca}
-body:has(#chart.expanded) #session,#enter[hidden]~#worlds{display:none}
+body:has(#chart.expanded) #session{display:none}

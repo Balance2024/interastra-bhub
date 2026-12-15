@@ -2,109 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080b0f">
-  <meta name="description" content="Fly a real-time Solar System from the cockpit of Meridian. Explore 15 worlds and make your own with Interastra Creator. Free and open source.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03060a">
+  <meta name="description" content="Float into your saved Solar System flight. Open the cockpit, explore worlds or race through Saturn’s rings.">
   <meta property="og:image" content="https://interastra.online/views/orbit-wide.jpg">
-  <meta property="og:title" content="Interastra — Between the stars">
-  <link rel="icon" href="/insignia.svg">
-  <link rel="stylesheet" href="/src/home.css">
-  <title>Interastra — Between the stars</title>
+  <link rel="icon" type="image/svg+xml" href="/insignia.svg">
+  <title>Interastra</title>
 </head>
-<body id="top">
-  <a class="skip" href="#worlds">Skip to worlds</a>
-  <header class="wrap">
-    <a href="#top" class="brand"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="17" stroke="currentColor" stroke-width="2.2"/><ellipse cx="32" cy="32" rx="29" ry="6" stroke="#ffb878" stroke-width="2.2" transform="rotate(-31 32 32)"/><circle cx="50" cy="16" r="3" fill="#ffb878"/></svg>Interastra</a>
-    <nav aria-label="Main"><a href="/play/">Play</a><a href="#worlds">Explore</a><a href="/creator/">Create</a><a href="#roadmap">Roadmap</a></nav>
-    <a href="https://github.com/vincentvito/interastra" class="repo">GitHub</a>
-  </header>
-  <main>
-    <section class="hero" aria-labelledby="headline">
-      <div id="orbit">
-        <picture>
-          <source media="(max-aspect-ratio: 3/5)" srcset="/views/orbit-tall.jpg">
-          <source media="(orientation:portrait)" srcset="/views/orbit-tablet.jpg">
-          <img class="cover" src="/views/orbit-wide.jpg" alt="Meridian orbiting Earth at sunrise" fetchpriority="high">
-        </picture>
-        <canvas id="orbit-view" hidden aria-label="Meridian in Earth orbit" aria-describedby="orbit-hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home Space" tabindex="0"></canvas>
-      </div>
-      <div class="wrap hero-inner">
-        <div class="intro">
-          <p class="eyebrow"><i></i>Public beta</p>
-          <h1 id="headline">Between <br>the <em>stars.</em></h1>
-          <p class="lede">Fly through the Solar System in real time, or race through the ice in Saturn’s rings.</p>
-          <div class="actions"><a href="/play/" class="cta">Play Interastra</a><a class="button" href="/saturn-run/"><svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16" fill="#ff9947"><path d="M5 0h5L5 16H0z"/><path d="M12 0h3l-5 16H7z" opacity=".72"/><path d="M17 0h2l-5 16h-2z" opacity=".5"/></svg>Saturn Run</a></div>
-          <p class="caption">Free in your browser · WebGL 2 · No sign-up</p>
-        </div>
-        <div id="orbit-tools" hidden>
-          <span id="orbit-hint"><svg viewBox="0 0 28 22" width="26" height="22" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><ellipse cx="14" cy="11" rx="12" ry="4.8" transform="rotate(-23 14 11)"/><circle cx="14" cy="11" r="7.6"/><circle cx="23.6" cy="5.1" r="2.2" fill="currentColor" stroke="none"/></svg><span id="gesture">Drag to orbit</span><span class="sr">. Use the arrow keys to rotate the camera and Home to reset it.</span></span>
-          <button type="button" id="reset-camera" hidden>Reset view</button>
-          <button type="button" id="motion">Pause</button>
-        </div>
-      </div>
-    </section>
-    <div class="wrap">
-      <section id="worlds" class="chapter">
-        <div class="heading">
-          <div><p class="eyebrow">Flight gallery</p><h2>Explore worlds</h2></div>
-          <a class="textlink" href="/play/?worlds">Open my library</a>
-        </div>
-        <p>Each world opens in a separate flight. Install a world in this browser, then choose <strong>Development preview</strong> to fly it. Your Solar System journey stays separate.</p>
-        <div class="toolbar">
-          <div class="filters" role="group" aria-label="Filter worlds">
-            <button aria-pressed="true" data-mode="all">All worlds</button><button aria-pressed="false" data-mode="scientific">Scientific</button><button aria-pressed="false" data-mode="speculative">Speculative</button><button aria-pressed="false" data-mode="fictional">Fictional</button>
-          </div>
-          <label class="search"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg><input id="search" type="search" aria-label="Search worlds" placeholder="Search worlds"></label>
-        </div>
-        <div class="cards" id="entries"></div>
-        <p class="empty" role="status" id="empty" hidden>No matching worlds. Try another word or filter.</p>
-        <div class="more"><button class="button" id="more" hidden>Show all worlds</button></div>
-        <noscript>This gallery needs JavaScript. <a href="/downloads/interastra-creator-examples-v1.0.0.zip">Download all example worlds</a>.</noscript>
-      </section>
-      <section id="create" class="chapter split">
-        <div>
-          <p class="eyebrow">Interastra Creator</p>
-          <h2>Build a world</h2>
-          <p>Choose a prompt, edit it and paste it into Codex to make a world you can fly.</p>
-          <div class="actions"><a class="cta" href="/creator/">Open Creator</a><a class="textlink" href="/downloads/interastra-creator-v1.0.0-r2.zip" download>Download skill ↓</a></div>
-        </div>
-        <div class="steps">
-          <h3>Try a prompt</h3>
-          <blockquote><span id="example">Use $interastra-creator to make a quiet ocean planet with white islands and a nearby moon I can visit.</span><button id="copy" aria-live="polite">Copy prompt</button></blockquote>
-          <p><a href="/creator/#setup">Set up Creator</a> · <a href="/creator/#downloads">Downloads and checksums</a></p>
-        </div>
-      </section>
-      <section class="chapter split" id="roadmap">
-        <div><p class="eyebrow">Open source</p><h2>Roadmap</h2><a class="textlink" href="https://github.com/vincentvito/interastra">View source on GitHub</a></div>
-        <div class="milestones">
-          <article><small>Available now</small><h3>Fly and create</h3><p>Real-time Solar System flight, the open world format, a local library and Interastra Creator. You can launch each installed world as its own preview.</p></article>
-          <article><small>Next · Phase 3</small><h3>Travel between systems</h3><p>Plan a route on the cockpit map, open a wormhole and pilot the same ship into an installed world. This is planned for a future release.</p></article>
-          <article><small>Later</small><h3>Community worlds</h3><p>More astronomical reconstructions, original systems and ways for creators to share their work.</p></article>
-        </div>
-      </section>
-      <section class="chapter split" id="help">
-        <div><p class="eyebrow">Pilot guide</p><h2>First flight</h2></div>
-        <div>
-          <details open><summary>How do I get to the Moon?</summary><p>Choose <a href="/play/">Play Interastra</a>, then Enter Cockpit. Press <kbd>N</kbd> or tap the centre display. Select the Moon, choose an orbit and speed, review the course and engage autopilot. Press <kbd>C</kbd> to see the ship and <kbd>?</kbd> for controls.</p></details>
-          <details><summary>Where do my worlds and saves go?</summary><p>Flights and installed packages stay in this browser on this site. Clearing site data can erase both. Keep your original files and export installed worlds from the library. There are no accounts. See <a href="/privacy/">Privacy &amp; analytics</a> for usage measurements and how to turn them off. Voice input is optional and requires supported on-device recognition.</p></details>
-          <details><summary>What do I need to fly?</summary><p>Use a recent browser with WebGL 2 and hardware acceleration. Allow around 26 MB for a cold Solar System start. Try landscape on a phone. Creator is optional and runs separately from the browser game.</p></details>
-          <details><summary>How accurate are the worlds?</summary><p>The Solar System uses orbital data and approximations. Weather, flight assistance and ship technology are simulated. Gallery descriptions separate measurements from conjecture and fiction. Interastra is for exploration and entertainment.</p></details>
-        </div>
-      </section>
+<body>
+  <canvas id="space" aria-label="Flight view"></canvas>
+  <button id="enter" hidden>Enter Cockpit</button>
+  <div id="session" hidden></div>
+  <div id="notice" role="status"></div>
+  <section id="startup" aria-busy="true" aria-label="Flight status">
+    <div class="flight-mark">
+      <svg width="76" height="76" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="17" stroke="#f5e6ce" stroke-width="1.5"/>
+        <ellipse cx="32" cy="32" rx="29" ry="6" stroke="#e9ac69" stroke-width="1.3" transform="rotate(-31 32 32)"/>
+        <circle cx="50" cy="16" r="2.7" fill="#ffbe72"/>
+      </svg>
+      Interastra
     </div>
-  </main>
-  <footer class="wrap"><a href="#top">Interastra</a><a href="#help">Pilot guide</a><a href="/privacy/">Privacy</a><a href="/credits.txt">Credits &amp; licenses</a><a href="https://github.com/vincentvito/interastra/issues">Report an issue</a></footer>
-  <dialog aria-labelledby="world-name" id="detail">
-    <form method="dialog"><button aria-label="Close world details">×</button></form>
-    <img id="portrait" alt="">
-    <article>
-      <p class="eyebrow" id="category"></p><h2 id="world-name"></h2>
-      <p class="stats" id="stats"></p><p id="description"></p>
-      <div class="actions"><a class="cta" id="review">Review &amp; install</a><a class="button" id="package" download>Download file</a></div>
-      <a id="destinations" class="textlink">Explore destinations →</a>
-      <p class="caption" id="credit"></p>
-    </article>
-  </dialog>
-  <script type="module" src="/src/home.ts"></script>
+    <div id="flight-load">
+      <div class="load-heading">
+        <div role="status" id="status-line">Starting the flight deck</div>
+        <span id="load-percent" aria-hidden="true">0%</span>
+      </div>
+      <progress id="load-progress" value="0" max="100" aria-label="Loading flight deck"></progress>
+      <div class="load-detail"><span id="load-size"></span><span id="load-time"></span></div>
+    </div>
+    <button id="retry" hidden>Try again</button>
+    <button id="cancel-start" hidden>Cancel</button>
+    <button id="recover-worlds" hidden>Open world library</button>
+    <noscript>Enable JavaScript to fly Interastra.</noscript>
+  </section>
+  <script type="module" src="/src/boot.ts"></script>
 </body>
 </html>

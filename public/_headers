@@ -19,6 +19,8 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /play/
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/moon-rally/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /saturn-run/
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /privacy/

@@ -1,0 +1,50 @@
+.orbit-game{
+  position:fixed;left:0;top:0;z-index:2;display:flex;align-items:center;justify-content:center;
+  gap:9px;min-height:44px;padding:0 16px;white-space:nowrap;isolation:isolate;
+  border:0;border-radius:24px;background:none;color:white;text-decoration:none;touch-action:manipulation;
+  font:500 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  letter-spacing:.135em;text-transform:uppercase;text-shadow:0 1px 3px #000;-webkit-tap-highlight-color:transparent
+}
+.orbit-game::before{
+  content:"";position:absolute;inset:4px 0;z-index:-1;border-radius:inherit;
+  border:1px solid #ffffff70;background:#050a12ac;box-shadow:0 1px 8px #0003;
+  transition:background-color .18s,border-color .18s
+}
+.orbit-game:is(:hover,:focus-visible)::before{background:#111923ec;border-color:#fffe}
+.orbit-game:focus-visible,#moon-menu :is(a,button):focus-visible{outline:1px solid white;outline-offset:2px}
+body:has(#moon-menu[open]) :is(.orbit-game,#flight-tools,#notice,#tooltip){visibility:hidden}
+#moon-menu{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;
+  padding:0;border:0;color:white;background:linear-gradient(90deg,#03070c25,#03070c65 38%,#03060bd9 72%,#02050af5);
+  font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif
+}
+#moon-menu[open]{display:flex;align-items:center;justify-content:flex-end}
+#moon-menu::backdrop{background:#02081140}
+#moon-menu section{margin-right:clamp(34px,8vw,165px);width:min(430px,45vw);text-shadow:0 1px 5px #000a}
+#moon-menu header,#moon-menu a{display:flex;position:relative;align-items:center;border-bottom:1px solid #ffffff3b}
+#moon-menu header{justify-content:space-between;padding-bottom:10px}
+#moon-menu h2{margin:0;outline:none;letter-spacing:.19em;font-size:12px;font-weight:500;text-transform:uppercase}
+#moon-menu button{width:44px;height:44px;display:grid;place-items:center;margin-right:-10px}
+#moon-menu a{color:inherit;text-decoration:none;gap:clamp(13px,1.6vw,24px);padding:clamp(22px,4vh,40px) 4px}
+#moon-menu .course-symbol{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#moon-menu a>svg:last-child{margin-left:auto;transition:transform .18s}
+#moon-menu a svg{flex:none}
+#moon-menu strong{display:block;font-size:clamp(23px,2vw,32px);font-weight:450;letter-spacing:-.022em}
+#moon-menu small{display:block;color:#d6dce3;font-size:clamp(13px,1.04vw,16px);margin-top:4px}
+#moon-menu button:hover{opacity:.72}
+#moon-menu a:hover{border-color:#fff}
+#moon-menu a:is(:hover,:focus-visible)>svg:last-child{transform:translate(3px,-3px)}
+@media(max-width:760px){
+  .orbit-game{font-size:10px;padding:0 13px;gap:7px}
+  #moon-menu{background:#01060dde}
+  #moon-menu[open]{justify-content:center}
+  #moon-menu section{margin:0;width:min(390px,86vw)}
+  #moon-menu .course-symbol{width:33px;height:33px}
+  #moon-menu small{font-size:13px}
+}
+@media(max-height:430px){
+  #moon-menu section{width:min(388px,74vw)}
+  #moon-menu header{padding-bottom:4px}
+  #moon-menu a{padding:17px 4px}
+}
+@media(prefers-reduced-motion:reduce){.orbit-game::before,#moon-menu a>svg:last-child{transition:none}}

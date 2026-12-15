@@ -8,9 +8,9 @@ const rate=15
 const maxFrames=rate*60*30
 const tickInterval=Math.round(1/(rate*step))
 const historySize=Math.round(tail/step)+2
-// Recordings at the earlier speed no longer line up with moving ice.
-// Leave that recording and the all-time survival result intact.
-export const storageKey='interastra.run.ghost.5'
+// Recordings from an earlier field no longer line up with moving ice.
+// Leave those recordings and the all-time survival result intact.
+export const storageKey='interastra.run.ghost.6'
 export type Trace=Pick<Pose,'t'|'s'|'x'|'y'>
 export type Recording={seed:number,seconds:number,points:Trace[]}
 function blend(a:Pose,b:Pose,r:number):Pose{

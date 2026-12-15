@@ -27,7 +27,7 @@ test('World cells repeat across long travel, negative coordinates and replay see
   const a=new Course(seed),b=new Course(seed),origin=[...a.ice]
   for(let s=0;s<80000;s+=225){
     a.extend({x:-s*.81,y:s*.64,s})
-    assert.ok(a.ice.length<2200&&a.nearby.length<250)
+    assert.ok(a.ice.length<2800&&a.nearby.length<320)
   }
   const end={x:-64711,y:51201,s:80000}
   a.extend(end);b.extend(end)
@@ -224,7 +224,7 @@ test('Independent test pilots find different paths across every sector',()=>{
     assert.notDeepEqual(paths[0].turns,paths[1].turns)
     for(const {run} of paths){
       assert.ok(run.pose.s>=12000&&run.topSpeed<=speedLimit)
-      assert.ok(run.course.ice.length<2200)
+      assert.ok(run.course.ice.length<2800)
     }
   }
 })

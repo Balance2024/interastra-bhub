@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {epoch,bodyIndex} from '../../src/system.ts'
 
 const [dir='beacon',engine='chromium',port=4631,...sizes]=process.argv.slice(2)
-const origin='http://127.0.0.1:'+port
+const live=port==='live'
+const origin=live?'https://interastra.online':'http://127.0.0.1:'+port
 const out='../artifacts/saturn-run/'+dir+'/map-'+engine
 await mkdir(out,{recursive:true})
 const browser=await (engine==='webkit'?webkit:chromium).launch({args:engine==='webkit'?[]:['--use-gl=angle','--use-angle=metal']})
@@ -13,7 +14,8 @@ try{
   for(const size of sizes.length?sizes:['1440x900','844x390','390x844']){
     const [width,height]=size.split('x').map(Number)
     const touch=width<960
-    const ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch})
+    const ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,extraHTTPHeaders:{DNT:'1'},
+      storageState:{cookies:[],origins:[{origin,localStorage:[{name:'interastra.analytics.off',value:'1'}]}]}})
     const report={size,errors:[]}
     ctx.on('page',p=>p.on('pageerror',e=>report.errors.push(e.message)))
     const page=await ctx.newPage()
@@ -29,6 +31,13 @@ try{
     // Exercise local offline timing in a disposable browser context. The
     // optional Vite clock service runs in real time, outside Playwright.
     await page.route('**/_flight/**',route=>route.abort('internetdisconnected'))
+    if(live){
+      await page.goto(origin+'/saturn-run/')
+      await page.waitForSelector('body[data-state="failed"]')
+      assert.equal(await page.locator('#reload').textContent(),'Go to flight')
+      await snap('locked')
+      report.blocked=true
+    }
     await page.goto(origin+'/')
     await page.waitForSelector('#startup',{state:'hidden',timeout:60000})
     await snap('home')
@@ -75,6 +84,13 @@ try{
     const before=await flight()
     assert.equal(before.anchor.body,bodyIndex('sol.saturn'))
     assert.equal(before.trip,null)
+    assert.ok(await page.locator('#moonBeacon').isHidden())
+    const moon=await ctx.newPage()
+    await moon.goto(origin+'/moon-rally/')
+    await moon.waitForSelector('body[data-state="locked"]')
+    await moon.close()
+    await page.bringToFront()
+    report.moonBlocked=true
     const box=await beacon.boundingBox()
     assert.ok(box.width>=44&&box.height>=44)
     const caption=await beacon.locator('span').boundingBox()
@@ -146,9 +162,20 @@ try{
       await visible()
       report.keyboard=true
     }
+    const final=live?(await Promise.all([ctx.waitForEvent('page'),tap('#runBeacon')]))[0]:null
+    if(final){
+      await final.waitForSelector('body[data-state="title"]')
+      await page.bringToFront()
+    }
     await page.keyboard.press('b')
     await hidden()
     assert.equal((await flight()).anchor,null)
+    if(final){
+      await final.bringToFront()
+      await final.waitForSelector('body[data-state="failed"]')
+      assert.equal(await final.locator('#reload').textContent(),'Go to flight')
+      report.revoked=true
+    }
     assert.deepEqual(report.errors,[])
     console.log(report)
     reports.push(report)

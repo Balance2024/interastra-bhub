@@ -20,7 +20,8 @@ import {attitudeJets} from './attitudeJets.ts'
 import {passage} from './passage.ts'
 import type {Departure} from './departure.ts'
 import {deck} from './deck.ts'
-import {saturnBeacon} from './saturnBeacon.ts'
+import {orbitBeacon} from './orbitBeacon.ts'
+import type {GameOrbit} from './orbitAccess.ts'
 import {shell} from './ship.ts'
 import {meridian} from './airframe.ts'
 import {world} from './world.ts'
@@ -60,7 +61,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   const jets=attitudeJets()
   craft.add(jets.group)
   const glass=innerGlass(hull,panes.material)
-  const beacon=saturnBeacon(craft,hull,hitsGlass)
+  const beacon=orbitBeacon(hull,hitsGlass)
   hull.add(motors.group,details(),cell.group)
   const transit=passage(craft,hull)
   craft.add(sun,sun.target,fill,hull,cabin.group)
@@ -108,7 +109,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
     prevInside=null
     render.resetState()
   }
-  function draw(lights:number,lever:number,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:T.Quaternion){
+  function draw(lights:number,lever:number,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:{place:GameOrbit,rotation:T.Quaternion}){
     const pilot=fit.eye,ratio=fit.length/meridian.length
     const surge=departure?.rush??0
     const crest=(departure?.crest??0)*motion
@@ -141,7 +142,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
       }
       eye.fov+=motion*((seat?3.8:6.4)*surge-1.23*(departure?.ignition??0))+2.7*crest
       eye.updateProjectionMatrix()
-      if(beaconFrame&&!cut.active)beacon.draw(flight,attitude,eye,seat,motion,beaconFrame)
+      if(beaconFrame&&!cut.active)beacon.draw(beaconFrame.place,attitude,eye,seat,beaconFrame.rotation)
       else beacon.hide()
       warm.intensity=(seat?1.392:2.32)*lights*fit.deskScale**2
       bounce.intensity=((seat?.363:.65)+.279*response.load+1.45*crest)*lights*fit.deskScale**2
@@ -229,7 +230,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   }
   function dispose(){
     releaseBindings()
-    beacon.link.remove()
+    beacon.dispose()
     space.dispose()
     retire(render)
     active.dispose()

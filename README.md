@@ -18,9 +18,22 @@ With the [timing service](verification/README.md) running, the flight computer s
 
 Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape touch controls are experimental. A cold Solar System visit loads approximately 26 MB. Automatic rendering targets 30 FPS. The web edition uses smaller textures, the original Meridian hull and synthesized audio. Optional speech depends on device support.
 
-## Saturn Run
+## Games in orbit
 
-During an exploration flight, select Saturn on the cockpit chart and engage autopilot. Once in Saturn orbit, click or tap the floating **Enter Saturn Run** beacon in the cockpit or exterior view. The race opens in its own tab while your ship continues orbiting. The public race page requires a saved Saturn orbit. Use **R** to recenter the view or **H** to hide and restore the beacon. Its ring fragments and lighting are illustrative.
+Fly to the Moon or Saturn on the Solar System cockpit map. After arrival, a small play button appears in the cockpit and exterior views. **R** recenters the view and **H** hides or restores the button. Games open in a new tab, keeping your flight in orbit. A game checks this browser’s saved flight on entry and when the ship moves. Leaving orbit locks the game until you return.
+
+### Moon games
+
+In lunar orbit choose **Moon games**, then pick one of two experiences.
+
+- **Moon Rally** is a single 5.23 km lap against three computer drivers. Steer with **A/D**, drift with **Shift** and tap **Space** once for a jet boost. Land before the double orange line. A missed landing or leaving the course costs three seconds.
+- **Moonshot** is a solo long jump. Dodge rocks and craters, hold **Space** or **Boost** for extra power and beat your best distance.
+
+See the [Moon Rally guide](moon-rally/README.md) for controls, handling and the separate local test build.
+
+### Saturn Run
+
+In Saturn orbit click or tap **Saturn Run** to fly through the rings. The ring fragments and lighting are illustrative.
 
 Stay alive as long as you can. The ship starts at 84 m/s relative to the rings and gradually accelerates toward 218 m/s. You can keep climbing, diving or steering sideways as far as you like. Moving ice fills the space in every direction. Pick any gap. An amber reflection warns of an approaching collision on your current heading. A close pass eases the speed up by as much as 12%. Another skim extends the boost. Only an impact ends the run.
 

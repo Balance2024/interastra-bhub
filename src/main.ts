@@ -21,6 +21,7 @@ import {duration,speed} from './format.ts'
 import {audio,secondsSpoken,type Cue} from './sound.ts'
 import {panel,type Dialog} from './panel.ts'
 import {orbitMenu} from './orbitMenu.ts'
+import {gameOrbit,type GameOrbit} from './orbitAccess.ts'
 import type {Instruction} from './companion.ts'
 import type {Action,PanelState} from './deck.ts'
 
@@ -549,13 +550,37 @@ window.addEventListener('touchend',e=>{
   if(!started||interrupted||!ready)return
   if(drag?.hot!=='mute'&&!(e.target instanceof Element&&e.target.closest('#chartSound')))sound.activate()
 },{passive:true})
-g.beacon.link.onclick=()=>{resetKeys();save();g.beacon.link.blur()}
+function currentGameOrbit(){
+  if(active.solar&&started&&f.anchor&&!f.trip)return gameOrbit(bodies[f.anchor.body].id)
+}
+function prepareGame(place:GameOrbit){
+  if(interrupted||!pilot.check()||currentGameOrbit()!==place)return false
+  resetKeys()
+  save()
+  if(!canSave)message('Allow browser storage to share your orbit with the game.',5000)
+  return canSave
+}
+g.beacon.link.onclick=()=>{
+  g.beacon.link.blur()
+  return prepareGame('sol.saturn')
+}
+g.beacon.moon.onclick=()=>{
+  if(!prepareGame('sol.moon')||g.beacon.menu.open)return
+  g.beacon.moon.setAttribute('aria-expanded','true')
+  g.beacon.menu.showModal()
+}
+g.beacon.menu.addEventListener('click',e=>{
+  if(!(e.target instanceof Element&&e.target.closest('a')))return
+  if(!prepareGame('sol.moon'))e.preventDefault()
+  g.beacon.menu.close()
+})
 enter.onclick=()=>toggle(true)
 const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
 const flightKeys=['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 window.addEventListener('keydown',e=>{
-  if(interrupted||!ready||e.metaKey||e.altKey||controls.menu.open||document.querySelector('#library[open]'))return
+  if(interrupted||!ready||e.metaKey||e.altKey||controls.menu.open||g.beacon.menu.open||document.querySelector('#library[open]'))return
   if(e.target instanceof Node&&controls.tools.contains(e.target)&&['Enter','Space'].includes(e.code))return
+  if(e.target===g.beacon.moon&&['Space','Enter'].includes(e.code))return
   if(e.target===g.beacon.link){
     if(e.code==='Enter')return
     if(e.code==='Space'){e.preventDefault();if(!e.repeat)g.beacon.link.click();return}
@@ -770,9 +795,10 @@ function frame(now:number){
   g.display.frame(now,document.hidden||g.cut.active||planning||dialog.isOpen(),g.loadClass)
   if(!planning||g.cut.active||now-lastScene>=32){
     lastScene=now
-    const showBeacon=active.solar&&f.anchor&&bodies[f.anchor.body].id==='sol.saturn'&&
-      started&&!settings.hidden&&!planning&&!dialog.isOpen()&&!document.querySelector('#library[open]')
-    g.draw(settings.lights,drive,seat,d,motion,showBeacon?orbitAim()?.rotation:undefined)
+    const place=currentGameOrbit()
+    const rotation=place&&!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open&&
+      !document.querySelector('#library[open]')&&orbitAim()?.rotation
+    g.draw(settings.lights,drive,seat,d,motion,place&&rotation?{place,rotation}:undefined)
   }
   nav.draw(now,seatedOnce)
   if(!ready){
@@ -839,7 +865,7 @@ const pilot=watch(()=>interrupt('A newer tab has control of this flight.','Resum
   session?'interastra.owner.'+active.id+'.'+session.digest:undefined)
 restore()
 // Keep the saved exterior framing on journeys and at other worlds. The
-// offset that reveals Earth's sunlit limb can push Saturn's beacon offscreen.
+// offset that reveals Earth's sunlit limb can push an orbit button offscreen.
 if(started&&home){
   v.inside=false
   v.yaw=v.pitch=0

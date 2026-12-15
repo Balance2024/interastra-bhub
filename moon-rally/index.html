@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Moon Rally · Interastra</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#06090f">
+  <link rel="icon" href="/insignia.svg">
+  <link rel="stylesheet" href="/src/rally/rally.css">
+</head>
+<body data-state="checking">
+  <svg class="symbols" aria-hidden="true"><defs>
+    <path id="play" d="M6 4 20 12 6 20Z" fill="currentColor"/>
+    <path id="retry" d="M3 4v6h6M3.4 10A9 9 0 1 1 5 18"/>
+    <path id="speaker" d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>
+    <path id="muted" d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/>
+    <path id="expand" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/>
+    <path id="question" d="M8 8a4 4 0 1 1 7 2.7L12 13v1M12 18h.01"/>
+  </defs></svg>
+  <canvas id="view" aria-label="Rover at Earthlight Drop"></canvas>
+  <div class="wash"></div>
+  <header>
+    <div id="brand"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="17" stroke-width="2.4"/><ellipse cx="32" cy="32" rx="29" ry="6" stroke="#ff9947" stroke-width="2.4" transform="rotate(-31 32 32)"/><circle cx="50" cy="16" r="3.1" fill="#ff9947" stroke="none"/></svg>Interastra</div>
+    <div class="tools">
+      <button id="reset" aria-label="Retry" title="Retry (R)" hidden><svg><use href="#retry"/></svg></button>
+      <button id="stop" aria-label="Exit replay" title="Exit replay (P)" hidden><svg><path d="M6 6L18 18M6 18L18 6"/></svg></button>
+      <button id="sound" aria-label="Mute sound" title="Mute sound (M)" hidden><svg><use href="#speaker"/></svg></button>
+      <button id="screen" aria-label="Fullscreen" title="Fullscreen (F)" hidden><svg><use href="#expand"/></svg></button>
+      <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg><path d="M8 6v12M16 6v12" stroke-width="3"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="menu">
+      <h1>
+        <svg viewBox="0 0 400 148" role="img" aria-label="Moon Rally" class="wordmark">
+          <defs>
+            <path id="letterO" fill-rule="evenodd" d="M27 0H55Q82 0 82 24V44Q82 68 55 68H27Q0 68 0 44V24Q0 0 27 0ZM34 18Q25 18 25 27V41Q25 50 34 50H48Q57 50 57 41V27Q57 18 48 18Z"/>
+            <path id="letterL" d="M0 0H25V49H64V68H0Z"/>
+          </defs>
+          <g transform="translate(30 1) skewX(-11)">
+            <path d="M0 0H35L51 34L67 0H102V68H78V28L59 68H42L23 28V68H0Z"/>
+            <use href="#letterO" x="109"/><use href="#letterO" x="198"/>
+            <path d="M287 0H315L346 39V0H369V68H342L310 28V68H287Z"/>
+            <g id="rallyWord" fill="#ff883d" transform="translate(0 78) scale(.963 1)">
+              <path fill-rule="evenodd" d="M0 0H59Q77 0 77 17V29Q77 41 64 44L81 68H55L39 46H25V68H0ZM25 17V30H48Q53 30 53 26V21Q53 17 48 17Z"/>
+              <path fill-rule="evenodd" d="M84 68 114 0H148L180 68H154L149 56H112L107 68ZM119 40H142L130 14Z"/>
+              <use href="#letterL" x="185"/><use href="#letterL" x="255"/>
+              <path d="M297 0H326L344 26L362 0H390L356 44V68H331V44Z"/>
+            </g>
+            <g id="shotWord" fill="#ff883d" transform="translate(0 78) scale(1.035 1)">
+              <path d="M80 0H24Q2 0 2 17V25Q2 41 22 41H54Q59 41 59 46Q59 51 54 51H0V68H61Q83 68 83 51V41Q83 25 63 25H31Q26 25 26 21Q26 17 31 17H80Z"/>
+              <path d="M91 0H116V24H150V0H175V68H150V43H116V68H91Z"/>
+              <use href="#letterO" x="183"/>
+              <path d="M271 0H357V19H327V68H302V19H271Z"/>
+            </g>
+          </g>
+        </svg>
+      </h1>
+      <p id="blurb">Race three astronauts over a 300&nbsp;m crater jump.</p>
+    </section>
+    <section id="panel" hidden>
+      <div class="kicker" id="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <p id="summary"></p>
+      <div id="stats" hidden></div>
+      <ol id="standings" aria-label="Race standings" hidden></ol>
+    </section>
+    <div id="actions">
+      <button id="start" class="primary" disabled><svg><use href="#play"/></svg><span>Loading…</span></button>
+      <a id="longJump" href="?moonshot" hidden><svg viewBox="0 0 24 24"><path d="M2 17l6-1 7-8 7-3-3 7-8 6-1 4M10 13l-1-4 4-1M2 22l4-3M2 13l4-2"/></svg>Long jump</a>
+      <a id="toRally" href="./" hidden><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>Moon Rally</a>
+      <button id="trial" title="Solo time trial (I)" disabled><svg><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 3v5l3 2m3-8 2-2"/></svg>Time trial</button>
+      <button id="quick" title="Straight jump (J)" disabled><svg><path d="M2 16h5l5-6h3m3 0h.01M21 12h.01M23 15h.01"/></svg><span id="quickText">Straight jump</span></button>
+      <button id="watch" title="Replay jump (P)" hidden><svg><use href="#play"/></svg>Replay</button>
+      <button id="secondary" hidden>Menu</button>
+    </div>
+    <div id="settings">
+      <button id="controls" disabled><svg><circle cx="12" cy="12" r="10"/><use href="#question"/></svg>Controls</button>
+      <div id="roll" hidden>
+        <label for="rolling"><span>Jump </span>start</label>
+        <button id="slower" aria-label="Decrease rolling speed">−</button>
+        <output id="rolling">70 km/h</output>
+        <button id="faster" aria-label="Increase rolling speed">+</button>
+      </div>
+      <button id="assist" aria-pressed="true" title="Toggle pitch assist (T)">Pitch assist <span>On</span></button>
+      <span id="best" hidden></span>
+    </div>
+  </main>
+  <footer><i></i><span id="courseTitle">Earthlight Drop</span></footer>
+  <div id="hud" hidden>
+    <div id="phase" class="kicker"></div>
+    <div class="data"><strong id="range"></strong> m</div>
+    <div id="note"></div>
+    <div id="clock" hidden></div>
+    <button id="turbo" hidden title="Fire turbo once (Space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 8 8-8 8m9-16 8 8-8 8"/></svg>
+      Turbo <span id="turboKey">Space</span>
+      <i id="turboFuel"></i>
+    </button>
+    <div id="returning" hidden>
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle id="returnTimer" cx="18" cy="18" r="15" pathLength="1" transform="rotate(-90 18 18)"/><path d="m14 15-4 4 4 4m-4-4h11a4 4 0 0 0 0-8h-2"/></svg>
+      <div><strong id="returnReason">Off course</strong><small>Back on track in <b id="returnTime">3.0 s</b></small></div>
+    </div>
+    <div id="position" hidden><strong id="place"></strong><span> place</span><small id="gap"></small></div>
+    <div id="tags" hidden></div>
+    <canvas id="lapMap" width="320" height="464" aria-label="Lap progress" hidden></canvas>
+    <div id="slide" hidden><span id="skid"></span><div><i id="charge"></i></div></div>
+    <div id="jetGauge" hidden>
+      <div><span id="jetLabel">Jet boost</span><b id="jetFuel"></b></div>
+      <div class="tank"><i id="propellant"></i></div>
+    </div>
+    <div id="target" hidden></div>
+    <button id="fast" title="Fast forward (Shift)" aria-label="Fast forward flight" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M3 6l8 6-8 6ZM13 6l8 6-8 6Z" fill="currentColor"/></svg>3×</button>
+    <div id="velocity"><strong id="speed"></strong> km/h</div>
+    <div id="hint"></div>
+    <div id="line" aria-label="Steer toward the diamond" hidden>
+      <svg viewBox="0 0 224 28"><path class="bar" d="M30 14H194M82 10V18M142 10V18"/>
+        <path class="guide" d="M91 7H133M91 21H133"/>
+        <path id="left" d="M17 6L8 14L17 22"/><path id="right" d="M207 6L216 14L207 22"/>
+        <path id="diamond" d="M0 7L7 14 0 21 -7 14Z"/>
+      </svg>
+    </div>
+    <div id="tilt" hidden><span id="angle"></span><span id="rate"></span></div>
+    <div id="height"></div>
+    <div id="hull" role="img" hidden><span id="hullLabel">Hull</span><i></i><i></i><i></i></div>
+  </div>
+  <div id="wreck" hidden>
+    <div><strong id="cause"></strong><small id="outcome"></small></div>
+    <button id="again">Retry <kbd id="retryKey">R</kbd></button>
+    <button id="leave">Menu</button>
+  </div>
+  <div id="touch" hidden>
+    <div><button data-key="KeyA" aria-label="Steer left">‹</button><button data-key="KeyD" aria-label="Steer right">›</button></div>
+    <div><button data-key="ShiftLeft" id="drift" hidden>Drift</button><button data-key="KeyS">Brake</button><button data-key="KeyW">Drive</button>
+      <button id="jet" data-key="Space" hidden><svg viewBox="0 0 24 24"><path d="M5 11l7-6 7 6M5 18l7-6 7 6"/></svg>Boost</button>
+    </div>
+  </div>
+  <div class="sr" aria-live="polite" id="live"></div>
+  <script type="module" src="/src/rally/entry.ts"></script>
+</body>
+</html>

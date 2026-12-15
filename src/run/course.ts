@@ -69,7 +69,11 @@ function scatter(seed:number,i:number,j:number,k:number){
   const level=1-Math.exp(-k*tile/6900)
   const canyon=sector((k+.5)*tile)===1
   const stream=k%10===6||k%10===7
-  const count=Math.floor(6+level*7+rng()*3)
+  const draw=6+level*7+rng()*3
+  const normal=Math.floor(draw)
+  // Add roughly one rock for every four originals without changing the
+  // random sequence or trajectories of the existing obstacles.
+  const count=normal+Math.floor(normal*.25+(draw-normal))
   const direction=rng()<.5?-1:1
   for(let attempt=0;attempt<count*4&&ice.length<count;attempt++){
     const x=(i+rng()-.5)*tile,y=(j+rng()-.5)*tile,s=(k+rng())*tile

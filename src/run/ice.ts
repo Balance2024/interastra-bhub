@@ -140,7 +140,7 @@ export async function iceField(grain:T.Texture,compact:boolean){
     group.add(mesh)
     return mesh
   }
-  const pools=geometry.map((surface,id)=>batch(surface,mat,[skyCount+520,1300,750,380,160][id]))
+  const pools=geometry.map((surface,id)=>batch(surface,mat,[skyCount+680,1650,960,480,210][id]))
   // Keep depth testing and opaque draws for the field. Only nearby
   // fragments crossing the chase camera use the additional blended draw.
   const passing=batch(geometry[4],new T.ShaderMaterial({

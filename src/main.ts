@@ -39,7 +39,7 @@ let hover:Action|null=null,tipTimer=0
 const tips:Record<Action,string>={
   view:'Exterior view',
   orbit:'Orbital attitude   ·   O   ·   Horizon / Surface / Observation',
-  map:'Navigation   ·   N',terminal:'Flight computer   ·   Enter',help:'Pilot guide   ·   ?',
+  map:'Navigation   ·   N',terminal:'Flight computer   ·   Enter',help:'Pilot guide   ·   ?',donate:'Support Interastra   ·   Donate',
   assist:'Toggle assistance   ·   V',brake:'Brake   ·   X',mute:'Toggle audio   ·   M',light:'Cabin lights   ·   L',
   takeover:'Take over   ·   B',stick:'Take over   ·   Arrows to steer',throttle:'Drag up or down   ·   Thrust',slower:'Reduce thrust   ·   −',faster:'Increase thrust   ·   +'
 }
@@ -549,11 +549,12 @@ function action(name:Action){
     orient(next)
     return
   }
-  if(!['throttle','faster','slower','map'].includes(name))click(name==='terminal'||name==='help'?'key':'switch')
+  if(!['throttle','faster','slower','map'].includes(name))click(name==='terminal'||name==='help'||name==='donate'?'key':'switch')
   switch(name){
     case 'map':chart();break
     case 'terminal':showDialog('terminal');break
     case 'help':showDialog('help');break
+    case 'donate':controls.openDonate();break
     case 'stick':case 'takeover':manual();sound.speak('Manual control.');message('Manual control  ·  '+(f.assist?'Assisted':'Drift'));break
     case 'assist':manual();f.assist=!f.assist;sound.speak(f.assist?'Flight assistance on.':'Drift mode. Momentum retained.');message(f.assist?'Flight assistance on':'Drift  ·  Momentum retained');break
     case 'brake':resetKeys();manual();f.brake();sound.cue('brake');sound.speak('Braking.');message('Braking');break

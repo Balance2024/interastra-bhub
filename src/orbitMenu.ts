@@ -1,4 +1,9 @@
 import './orbitMenu.css'
+import {donationCopy,donationOptions} from './donations.ts'
+
+const arrow=`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10h16m-7-7 7 7-7 7"/></svg>`
+const externalArrow=`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 16 16 4M5 4h11v11"/></svg>`
+const heart=`<svg class="donate-mark" aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17.2 3.3 10.7a4.3 4.3 0 0 1 6.1-6.1l.6.6.6-.6a4.3 4.3 0 0 1 6.1 6.1Z"/></svg>`
 
 interface Controls {
   release:()=>void
@@ -37,7 +42,53 @@ export function orbitMenu({release,switchView,exterior,worlds}:Controls){
       <button type="button" id="orbit-menu-flight" aria-current="page">FLIGHT</button>
       <button type="button" id="orbit-menu-worlds">WORLDS</button>
       <a href="/creator/">CREATOR</a>
-    </nav>`
+      <button type="button" id="orbit-menu-donate" aria-controls="donate">${heart}<span>DONATE</span></button>
+    </nav>
+    <section id="donate" aria-labelledby="donate-title" hidden>
+      <header>
+        <button type="button" id="donate-back" aria-label="Back to main menu">${arrow}</button>
+        <h2 id="donate-title" tabindex="-1">${donationCopy.title}</h2>
+      </header>
+      <p class="donate-summary">${donationCopy.summary}</p>
+      <div class="donate-options"></div>
+      <p class="donate-note">${donationCopy.note}</p>
+    </section>`
+  const nav=menu.querySelector('nav')!
+  const donateTrigger=menu.querySelector<HTMLButtonElement>('#orbit-menu-donate')!
+  const donateSection=menu.querySelector<HTMLElement>('#donate')!
+  const donateOptionsBox=donateSection.querySelector<HTMLElement>('.donate-options')!
+  const donateTitle=donateSection.querySelector('h2')!
+  const donateBack=donateSection.querySelector<HTMLButtonElement>('#donate-back')!
+  for(const option of donationOptions){
+    const link=document.createElement('a')
+    link.href=option.url
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.dataset.tier=option.id
+    link.setAttribute('aria-label',`${option.action} via Stripe in a new tab`)
+    link.innerHTML=`
+      <span><strong>${option.label}</strong><small>${option.description}</small></span>
+      <span class="action">${option.action}</span>${externalArrow}`
+    donateOptionsBox.append(link)
+  }
+  let directDonate=false
+  function showDonate(open:boolean,direct=false){
+    directDonate=open&&direct
+    nav.hidden=open
+    donateSection.hidden=!open
+    donateBack.hidden=directDonate
+    menu.scrollTop=0
+    if(open)donateTitle.focus()
+    else if(menu.open)donateTrigger.focus()
+  }
+  donateTrigger.onclick=()=>showDonate(true,false)
+  donateBack.onclick=()=>showDonate(false)
+  menu.oncancel=event=>{
+    if(!donateSection.hidden&&!directDonate){
+      event.preventDefault()
+      showDonate(false)
+    }
+  }
   tools.append(camera,trigger)
   document.body.append(tools,menu)
 
@@ -53,6 +104,7 @@ export function orbitMenu({release,switchView,exterior,worlds}:Controls){
     trigger.setAttribute('aria-expanded','true')
   }
   menu.onclose=()=>{
+    showDonate(false)
     trigger.setAttribute('aria-expanded','false')
   }
   menu.querySelector<HTMLButtonElement>('#orbit-menu-close')!.onclick=()=>menu.close()
@@ -65,8 +117,16 @@ export function orbitMenu({release,switchView,exterior,worlds}:Controls){
     worlds()
   }
   menu.onclick=event=>{if(event.target===menu)menu.close()}
+  function openDonate(){
+    release()
+    if(!menu.open){
+      menu.showModal()
+      trigger.setAttribute('aria-expanded','true')
+    }
+    showDonate(true,true)
+  }
   return {
-    menu,tools,
+    menu,tools,openDonate,
     update(started:boolean,inside:boolean){
       camera.hidden=!started
       label.textContent=inside?'Exterior':'Cockpit'

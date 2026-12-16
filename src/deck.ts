@@ -14,7 +14,7 @@ import {Flight,bodies,center} from './flight.ts'
 import {screen as display,cluster,keyLegends,dialLegends,type Weather} from './instruments.ts'
 
 const black=paint(0x16191d,.24,.63),silver=powder(0xc7bfae,.77,.308),soft=powder(0x454343,.25,.451)
-export type Action='view'|'orbit'|'map'|'terminal'|'assist'|'brake'|'takeover'|'slower'|'faster'|'help'|'mute'|'throttle'|'light'|'stick'
+export type Action='view'|'orbit'|'map'|'terminal'|'assist'|'brake'|'takeover'|'slower'|'faster'|'help'|'donate'|'mute'|'throttle'|'light'|'stick'
 export interface PanelState{takeover?:number,touchAudio?:AudioState,orbitMode:OrbitMode,departure?:Departure,aligned?:boolean,power?:number,meter?:()=>Float32Array|undefined,setting:number,motion:number,invertPitch:boolean,brake?:boolean,mute:boolean,hidden:boolean,lever:number,lights:number,computer?:string,steerX:number,steerY:number}
 export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
   const group=new T.Group(),targets:T.Object3D[]=[]
@@ -64,6 +64,8 @@ export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
   const right=console(.602,-.223,-1.145,.348,.206,-.241)
   const terminal=display(right,.303,.148,624,296,0,0,.006)
   hot(right,'terminal',0,0,.001,.36,.208)
+  hot(right,'donate',.094,-.048,.013,.105,.042)
+  const donateControl=targets.at(-1)!
   const keys=mount(.558,-.349,-1.019,-1.032,-.19)
   const k=parts()
   k.box(deep,0,0,-.014,.296,.122,.03,.01)
@@ -147,6 +149,7 @@ export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
     // Cover the full legend, with extra vertical tolerance for thumbs.
     lowerKey.scale.set(f.trip?1.23:1,f.trip&&s.touchAudio?T.MathUtils.clamp(960/innerHeight,1.4,2.5):1,1)
     orbitControl.userData.action=f.anchor&&!s.hidden?'orbit':'map'
+    donateControl.userData.action=s.hidden||d?.checklist?'terminal':'donate'
     const index=T.MathUtils.clamp((Math.log10(s.setting)+3)/8.48,0,1)
     if(lastSetting!==undefined&&s.setting!==lastSetting){
       const dir=Math.sign(s.setting-lastSetting)

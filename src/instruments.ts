@@ -343,7 +343,12 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
       c.fillStyle=k<=factor*53?amber:'#40505a'
       c.fillRect(37+10.25*k,182,6,k%5===0?13:8)
     }
-    font(c,s.touchAudio?'ASK ›':'ENTER   /   ASK',36,257,38,amber,550,'left',true)
+    font(c,s.touchAudio?'ASK ›':'ENTER / ASK',36,257,38,amber,550,'left',true)
+    // Subtle Donate button pill on the right display's bottom-right corner.
+    c.fillStyle='#242f36'
+    c.beginPath();c.roundRect(410,217,178,52,9);c.fill()
+    c.strokeStyle='#ffba6855';c.lineWidth=2;c.stroke()
+    font(c,'♥ DONATE',499,253,27,amber,540,'center',true)
   }
   function indicate(f:Flight,s:PanelState){
     if(s.hidden){clear(labels,'#0e1216');return}

@@ -1,4 +1,4 @@
-import {MathUtils,Vector3 as V,type PerspectiveCamera} from 'three'
+import {MathUtils,Vector3 as V,type PerspectiveCamera,type Quaternion} from 'three'
 import {orientation,angles,north} from './attitude.ts'
 import {center,bodies,basis,ids,planeAxis} from './system.ts'
 import {shadowAngle} from './universe/physics.ts'
@@ -50,8 +50,11 @@ export function chase(position:V,target:number,t:number,pass?:string){
   const az=.314+(bodies[target].rings ? .027 : .094)*coming-.096*near
   return {az,elevation:angle-size+.213+.014*coming-.044*near,bank:.031+.054*coming,shoulder:1}
 }
-export interface ExteriorPose{az:number,elevation:number,bank:number,distance:number,shoulder:number}
-export function setExterior(eye:PerspectiveCamera,view:ExteriorPose,ratio:number){
+// Leave room for the full 19 m hull radius even when the pilot turns
+// nose-up. Keep the lens fixed and let the pilot zoom closer at will.
+export const exteriorDistance=74
+export interface ExteriorPose{az:number,elevation:number,bank:number,distance:number,shoulder:number,exteriorFrame?:Quaternion}
+export function setExterior(eye:PerspectiveCamera,view:ExteriorPose,ratio:number,attitude:Quaternion){
   const scaled=23+(view.distance-23)*.735
   eye.position.setFromSphericalCoords(scaled*ratio,Math.PI/2-view.elevation,view.az)
   eye.lookAt(0,0,0)
@@ -59,6 +62,13 @@ export function setExterior(eye:PerspectiveCamera,view:ExteriorPose,ratio:number
   // extra horizontal field for Saturn's rings, even on a 4:3 display.
   eye.rotateY(-.159*view.shoulder);eye.rotateX(.019*view.shoulder)
   eye.rotateZ(view.bank)
+  if(view.exteriorFrame){
+    // The hull is rendered in ship coordinates. Transform the camera's
+    // offset and orientation together so its world bearing and roll stay fixed.
+    const relative=attitude.clone().invert().multiply(view.exteriorFrame)
+    eye.position.applyQuaternion(relative)
+    eye.quaternion.premultiply(relative)
+  }
   eye.near=.32
   const width=Math.max(1+.082*view.shoulder,(1.56+.365*view.shoulder)/eye.aspect)
   eye.fov=2*Math.atan(Math.tan(21*Math.PI/180)*width)*180/Math.PI

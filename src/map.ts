@@ -20,15 +20,8 @@ import './mobileChart.css'
 import {cameraPath,silentPath,soundPath} from './mobileDeck.ts'
 import type {AudioState} from './sound.ts'
 import {mobileChart,orbitIcon,passIcon,speedIcon,drawGlobe,bindPinch} from './mobileChart.ts'
+import {wormholeChart,type Links} from './wormholes/chart.ts'
 
-export const order=system.order
-const depth=ids.map(()=>0)
-for(const i of order){
-  const host=bodies[i].parent
-  if(host!==undefined)depth[i]=depth[host]+1
-  else if(bodies[i].barycentric&&!system.binary?.includes(i))depth[i]=1
-}
-const primaryFirst=order.slice().sort((a,b)=>depth[a]-depth[b])
 const category={
   'star':'Star','black-hole':'Black hole','gas-giant':'Gas giant','ice-giant':'Ice giant',
   rocky:'Rocky planet',dwarf:'Dwarf planet',asteroid:'Asteroid',moon:'Moon',comet:'Comet'
@@ -68,6 +61,7 @@ const html=`
       <div class="instrument-name"><img src="/insignia.svg" width="30" height="30" alt=""><span><span id="systemTitle">Navigation</span><small id="classification" hidden></small></span></div>
       <div class="modes">
         <button id="pair"><span>Local</span></button><button id="system">System</button>
+        <button id="wormholes" hidden aria-controls="wormhole-chart" aria-expanded="false" aria-keyshortcuts="W" title="Search wormholes · W"><span>Wormholes</span></button>
       </div>
       <button id="locate" title="Center on ship" aria-label="Center on ship"><svg viewBox="0 0 22 22" width="19" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6.8"/><path d="M11 0v6m0 10v6M0 11h6m10 0h6"/></svg><span>Center on ship</span></button>
       <button id="face" type="button" hidden><svg viewBox="0 0 26 20" width="24" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M1 10Q13-5 25 10Q13 25 1 10Z"/><circle cx="13" cy="10" r="4.1"/></svg><span><span id="faceName"></span><small id="faceHint"></small></span></button>
@@ -139,11 +133,19 @@ const html=`
 // The chart is an avionics display. Nothing in the flight model ever uses its
 // exaggerated body sizes or compressed drawing coordinates.
 export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolean,origin?:Orbit)=>void,sound:(kind?:'select'|'adjust')=>void,face:(i:number)=>void,
-  controls:{exterior:()=>void,toggleSound:()=>void,audio:()=>AudioState}){
+  controls:{exterior:()=>void,toggleSound:()=>void,audio:()=>AudioState},links?:Links,reuse?:T.WebGLRenderer){
+  const order=system.order,depth=ids.map(()=>0)
+  for(const i of order){
+    const host=bodies[i].parent
+    if(host!==undefined)depth[i]=depth[host]+1
+    else if(bodies[i].barycentric&&!system.binary?.includes(i))depth[i]=1
+  }
+  const primaryFirst=order.slice().sort((a,b)=>depth[a]-depth[b])
   document.body.insertAdjacentHTML('beforeend',html)
   const el=document.querySelector<HTMLElement>('#chart')!
   const get=<E extends HTMLElement=HTMLElement>(name:string)=>el.querySelector<E>(name)!
   const write=(name:string,s:string)=>{const node=get(name);if(node.textContent!==s)node.textContent=s}
+  if(reuse)get('#orrery').replaceWith(reuse.domElement)
   const canvas=get<HTMLCanvasElement>('#orrery'),stage=get('.sky')
   const bar=get('#index')
   const rail=document.createElement('div')
@@ -198,7 +200,8 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
   },true)
   const profile=profileDisplay(get<HTMLCanvasElement>('#profile'),get('#profileCaption'))
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+  const renderer=reuse??new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+  const linksPage=links&&wormholeChart(el,links,renderer,()=>close(),sound)
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.01,1100)
   const miniatures=new T.Group(),orbits=new T.Group()
   scene.add(miniatures,orbits)
@@ -521,6 +524,8 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
   }
   function open(target?:number,pct?:number,altitude?:Level,turn=false,pass?:string){
     clearTimeout(dismissTimer)
+    linksPage?.hide()
+    get('#wormholes').toggleAttribute('data-open',!!links?.current())
     timing(false)
     el.hidden=false
     el.classList.remove('departing')
@@ -543,6 +548,7 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
   }
   let dismissTimer=0
   function close(engaged=false,origin?:Orbit){
+    linksPage?.hide()
     down=null
     pinch.reset()
     el.classList.toggle('departing',engaged&&!reduced.matches)
@@ -570,8 +576,9 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     goalDistance=current?fit(.57,.78):local?fit(.6,.82):fit(.5,.85)
   }
   get('#engage').onclick=engage
-  get('#system').onclick=()=>{sound();frame(false)}
-  get('#pair').onclick=()=>{sound();frame(true)}
+  get('#wormholes').addEventListener('click',()=>timing(false))
+  get('#system').onclick=()=>{linksPage?.hide();sound();frame(false)}
+  get('#pair').onclick=()=>{linksPage?.hide();sound();frame(true)}
   get('#locate').onclick=centerShip
   get('.dismiss').onclick=()=>close()
   get('#exteriorView').onclick=()=>{close();controls.exterior()}
@@ -683,6 +690,10 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     highlight(i,site)
   }
   function keyboard(e:KeyboardEvent){
+    if(linksPage&&e.code==='KeyW'&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)){
+      e.preventDefault();linksPage.find();return
+    }
+    if(linksPage?.isOpen()&&(!['Tab','Escape','KeyN'].includes(e.code)||e.code==='KeyN'&&e.target instanceof HTMLSelectElement))return
     if(editing&&e.code==='Escape'){e.preventDefault();done();return}
     if(e.target===picker&&e.code!=='Tab'&&e.code!=='Escape')return
     if(e.code==='Escape'||e.code==='KeyN'){e.preventDefault();close();return}
@@ -690,7 +701,7 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     if(e.target===get('#profile')&&profile.key(e))return
     if(e.target===slider&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
     if(e.code==='Tab'){
-      const list=Array.from(el.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,#profile')).filter(b=>b.offsetWidth)
+      const list=Array.from(el.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),#profile')).filter(b=>b.offsetWidth&&!b.closest('[inert]'))
       const index=list.indexOf(document.activeElement as HTMLElement)
       const start=index<0&&e.shiftKey?0:index
       e.preventDefault();list[(start+(e.shiftKey?-1:1)+list.length)%list.length].focus()
@@ -766,6 +777,11 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
     return false
   }
   function draw(now:number,seated:boolean){
+    if(linksPage?.isOpen()){
+      linksPage.refresh(now)
+      write('#shipUtc',clock(f.t)+' UTC')
+      return
+    }
     const loading=pairArt.length&&(seated||!el.hidden)&&prepare(pairArt)
     if(!loading&&otherArt.length&&initialized)prepare(otherArt)
     if(el.hidden)return
@@ -987,7 +1003,13 @@ export function navigation(f:Flight,textures:T.Texture[],onClose:(engaged:boolea
       position(labelList[i],place.x,place.y)
     }
   }
-  return {open,close,draw,keyboard,isOpen,unbind:()=>unbind(scene),dispose(){
-    compact.removeEventListener('change',layoutMode);unbind(scene);retire(renderer)
+  return {open,close,draw,keyboard,isOpen,unbind:()=>unbind(scene),dispose(keepRenderer=false){
+    clearTimeout(dismissTimer)
+    linksPage?.hide()
+    compact.removeEventListener('change',layoutMode)
+    unbind(scene)
+    el.remove()
+    if(!keepRenderer)retire(renderer)
+    return renderer
   }}
 }

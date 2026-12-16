@@ -72,7 +72,7 @@ export function world(){
     else renderer.render(scene,camera)
   }
   return {
-    scene,camera,update,render,prepareClouds:surfaces.prepareClouds,tex:surfaces.tex,transmission:sky.transmission,
+    scene,camera,update,render,ready:surfaces.ready,prepareClouds:surfaces.prepareClouds,tex:surfaces.tex,transmission:sky.transmission,
     clouds:{value:blank},night:{value:blank},cloudSteps,cloudExtra:{value:0},
     setEffect(amount:number,thrust=0,peak=0){motion=amount;surge=thrust;crest=peak},
     unbind(){surfaces.unbind();lens?.dispose()},

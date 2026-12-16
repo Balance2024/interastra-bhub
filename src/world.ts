@@ -4,7 +4,10 @@ import {active} from './system.ts'
 // The built-in survey is trusted application code. Package data can only
 // select published parameters of the fixed, reusable renderer.
 const survey=active.solar?await import('./solWorld.ts'):undefined
-const generated=active.solar?undefined:await import('./generatedWorld.ts')
+let generated=active.solar?undefined:await import('./generatedWorld.ts')
+export async function prepareWorld(solar:boolean){
+  if(!solar)generated??=await import('./generatedWorld.ts')
+}
 
 // The pressure glass and dials share the original Voyager strip on Sol.
 // Their built-in sampler is dormant for independent material definitions.
@@ -19,5 +22,6 @@ export function rings(){
   return survey.rings()
 }
 export function world(){
-  return survey?survey.world():generated!.world()
+  return active.solar?survey!.world():generated!.world()
 }
+export type Scenery=ReturnType<typeof world>

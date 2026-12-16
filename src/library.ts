@@ -140,7 +140,7 @@ async function showList(message='',recent?:string){
   gallery.target='_blank'
   gallery.rel='noopener noreferrer'
   bar.append(choose,directory,gallery)
-  content.append(element('p','Install a local .interastra file or a world folder. Development previews open in a separate tab with their own ship and saved journey.'))
+  content.append(element('p','Install a local .interastra file or world folder. To fly there, open Navigation (N) in your cockpit and choose Wormholes. Development previews have a separate tab and saved journey.'))
   const builtin=row('Solar System','Built in  ·  Scientific  ·  JPL DE440s')
   builtin.append(element('span','Standard flight','lib-tag'))
   content.append(builtin)
@@ -176,7 +176,7 @@ async function mutate(action:()=>Promise<unknown>,message:string,recent?:string)
 }
 function confirmRemoval(item:LibraryItem){
   stage('Remove '+item.name+'?')
-  content.append(element('p',revision(item)),element('p','Only this installed package will be removed. The preview flight stays saved and can be resumed after you reinstall this revision. Keep a copy of the package.'))
+  content.append(element('p',revision(item)),element('p','This removes the installed package and keeps your saved flights. Any flight using this revision needs the same package to resume. Keep a copy before removing it.'))
   bar.append(button('Cancel',()=>void showList()),button('Remove package',()=>void mutate(
     ()=>removeWorld(item.id,item.digest),'Removed '+item.name+'. Saved previews are unchanged.'),'lib-danger'))
 }
@@ -213,7 +213,7 @@ function showDetail(data:PackageData,current?:LibraryItem,repair?:'index'|'archi
     status.textContent='Installed and verified'
   }else{
     const save=()=>void mutate(()=>installWorld(data,current?.digest),
-      (current?'Updated ':'Installed ')+w.name+'  ·  v'+w.version+'   —   Select its preview below to fly.',w.id)
+      (current?'Updated ':'Installed ')+w.name+'  ·  v'+w.version+'   ·   Find it under Wormholes on the cockpit map.',w.id)
     bar.append(button(current?'Replace installed version':'Install world',save,'lib-primary'))
     status.textContent='Validation passed'
     if(current?.damaged){
@@ -241,7 +241,7 @@ function showDetail(data:PackageData,current?:LibraryItem,repair?:'index'|'archi
   const pairs=[
     ['System ID',w.id],
     ['Contents',(w.bodies.length===1?'1 body':w.bodies.length+' bodies')+'  ·  '+bytes(packed.size)+'  ·  format '+w.format],
-    ['Entry',w.bodies.find(b=>b.id===w.entry.body)!.name+'  ·  isolated preview'],
+    ['Entry',w.bodies.find(b=>b.id===w.entry.body)!.name],
     ['License',w.license],['Content ID',digest]
   ]
   for(const [title,text] of pairs)details.append(element('dt',title),element('dd',text))

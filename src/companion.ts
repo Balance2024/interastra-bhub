@@ -5,7 +5,7 @@ import {starQuestion,type StarReply} from './stellar.ts'
 import {manualReference} from './attitudeDial.ts'
 import {passFor,passFrame,passes,coordinates} from './passes.ts'
 import {levelFor} from './navigation.ts'
-import {active,frameName,spokenName,helio,au,arrivalLevel,ephemerisLabel,type Level} from './system.ts'
+import {active,frameName,spokenName,helio,au,arrivalLevel,ephemerisLabel,isolated,type Level} from './system.ts'
 import {readPhrases,searchKey,typeName,quantity} from './universe/lexicon.ts'
 import {lore,passNote,suggestedBody,surveyQuestion,targetFor} from './universe/knowledge.ts'
 import {arrival,clock,date,duration,km,speed} from './format.ts'
@@ -22,7 +22,6 @@ const solarNotes=[
   'Uranus spins almost on its side. The orientation of its poles makes the seasons unusually long and extreme.',
   'Neptune is the outermost of the eight planets. From its distance the Sun is a very small, bright point.'
 ]
-export const notes=active.solar?solarNotes:bodies.map(b=>b.source!.description??b.name+' · '+typeName(b))
 export type Instruction='recenter'|'dim'|'bright'|'mute'|'unmute'|'guide'
 export type Answer=StarReply&{source?:string,system?:boolean,world?:number,options?:number[],preview?:number,action?:Instruction,level?:Level,turn?:boolean,live?:boolean,pass?:string,science?:Topic}
 const alternate:Record<string,string[]>={
@@ -33,11 +32,6 @@ const alternate:Record<string,string[]>={
   olympus:['olympus'],marineris:['marineris'],spot:['red spot'],rings:['lit rings'],
   shadow:['ring shadow','saturns shadow'],hexagon:['hexagon'],vortex:['great dark spot']
 }
-const landmarks=(active.solar?passes:[]).flatMap((group,body)=>group.map(item=>({
-  body,item,words:new RegExp('\\b(?:'+[item.name.toLowerCase(),...alternate[item.id]??[]].join('|')+')\\b')
-})))
-const sites=passes.flatMap((group,body)=>group.map(item=>({body,item})))
-const chartNames=[...bodies.map(b=>b.name),active.name,...sites.map(({item})=>item.name)].map(searchKey)
 const tripRequest=/\b(?:reach|plot|route|course|visit|eta|fly|travel|take (?:me|us)|bring|navigate|go|return|head|how (?:long|soon)|get to|depart)\b/
 const origin=/\b(?:from|leave|left|leaving) (?:the )?$/
 const solarLocation=(s:string)=>{
@@ -113,7 +107,13 @@ export function report(f:Flight){
 }
 // Deterministic onboard phrase interpreter. It can prepare a chart, but is
 // deliberately never given access to the action that commits a flight.
-export function companion(f:Flight,view?:Look,motion=()=>1){
+export function companion(f:Flight,view?:Look,motion=()=>1,invertPitch=()=>false){
+  const notes=active.solar?solarNotes:bodies.map(b=>b.source!.description??b.name+' · '+typeName(b))
+  const sites=passes.flatMap((group,body)=>group.map(item=>({body,item})))
+  const landmarks=(active.solar?sites:[]).map(({body,item})=>({
+    body,item,words:new RegExp('\\b(?:'+[item.name.toLowerCase(),...alternate[item.id]??[]].join('|')+')\\b')
+  }))
+  const chartNames=[...bodies.map(b=>b.name),active.name,...sites.map(({item})=>item.name)].map(searchKey)
   let previous:number|undefined,chosen:number|undefined,orbit:Level|undefined,pass:string|undefined
   let scienceContext:number|undefined
   let systemFocus=false
@@ -130,6 +130,10 @@ export function companion(f:Flight,view?:Look,motion=()=>1){
   }
   function interpret(text:string):Answer{
     const spoken=text.toLowerCase().trim().replace(/[’']/g,'').replace(/(?<=[a-z])-(?=[a-z])/g,' ').replace(/\s+/g,' ')
+    if(!isolated&&(/\bworm[ -]?holes?\b/.test(spoken)||!active.solar&&/\b(?:back to (?:the )?(?:solar system|earth)|return (?:home|to sol))\b/.test(spoken))){
+      return {line:'Press N, then W for Wormholes. Select '+(active.solar?'another system':'Solar System to return home')+
+        ', choose an arrival orbit and open the wormhole. Aim with the arrows and hold Space to fly through.'}
+    }
     const matched=active.solar?undefined:readPhrases(spoken,chartNames)
     const s=matched?.intent??spoken
     const names=matched?.ids.filter(i=>i<bodies.length)
@@ -173,6 +177,11 @@ export function companion(f:Flight,view?:Look,motion=()=>1){
       if(!active.solar)return {line:active.name+' is a '+active.classification+' system. I propagate the supplied orbital elements from '+active.source!.epoch+'. '+(active.binary?'Both massive components orbit their shared barycentre. ':'')+'The chart compresses distances. Perturbations and long-term stability are not modelled.'}
       const label=ephemerisLabel(f.t)
       return {line:label==='JPL DE440s'?'I use the JPL DE440s ephemeris and local planet-centre corrections for this date. The ship and chart share one clock. The chart compresses distances.':'I’m using '+label.toLowerCase()+' for this date. The full local JPL model covers 2019 to 2048.'}
+    }
+    if(/\b(pitch|steer|raise the nose|lower the nose|pull up)\b/.test(control)){
+      const up=invertPitch()?'Down':'Up',down=invertPitch()?'Up':'Down'
+      return {line:(f.trip?'Press B to take over first. ':'')+up+' arrow raises the nose. '+down+
+        ' arrow lowers it. Left and right turn the ship. Release the arrows to hold your heading. To reverse pitch, open the pilot guide with ? and press P.'}
     }
     if(/\b(controls|pilot guide|keys|how (do i|to) fly)\b/.test(control))return {line:'Pilot guide',action:'guide'}
     if(/\b(land|landing|dock|teleport|warp|fast forward|skip)\b/.test(s))return {line:'I can set up a real-time approach to orbit. Choose a destination and confirm the route on Navigation.'}
@@ -272,10 +281,10 @@ export function companion(f:Flight,view?:Look,motion=()=>1){
       return {line:stop.charAt(0).toUpperCase()+stop.slice(1)+' selected on Navigation. Confirm the flight plan to depart.',world:target,preview:ceiling,level:altitude,pass}
     }
     if(/\b(brake|brakes|braking|stop|slow down)\b/.test(s)&&/\b(how|what|can i|controls|safety|emergency)\b/.test(s)){
-      return {line:'Press X to take over and brake. It stays on until you stabilize or apply thrust. Automatic collision protection stays on in both assisted flight and drift.'}
+      return {line:'In assisted flight, release Space to brake. Press X to take over and brake in any mode. Automatic collision protection stays on in both assisted flight and drift.'}
     }
     if(/\b(drift|assistance|assist|manual)\b/.test(s)){
-      return {line:'Press B to take over. V switches between assisted flight and drift. Release thrust in assisted flight to settle near your orbital path. In drift your momentum carries you on.'}
+      return {line:'Press B to take over. Steer with the arrows and hold Space to fly. V switches between assisted flight and drift. Release Space to brake in assisted flight. In drift your momentum carries you on.'}
     }
     if(!active.solar){
       if(/\b(date|clock|utc|today)\b/.test(s))return {line:date(f.t)+' at '+clock(f.t)+' UTC. We’re flying in real time.'}

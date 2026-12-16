@@ -11,7 +11,7 @@ export interface Preferences {
   music:boolean
 }
 export const defaultAudio:Preferences={level:.60,speech:true,voice:'',music:false}
-export type Cue='key'|'switch'|'throttle'|'start'|'open'|'course'|'approach'|'orbit'|'alert'|'reply'|'select'|'adjust'|'close'|'brake'|'soundCheck'
+export type Cue='key'|'switch'|'throttle'|'start'|'open'|'course'|'approach'|'orbit'|'alert'|'reply'|'select'|'adjust'|'close'|'brake'|'soundCheck'|'gate'|'tunnel'
 const at=(param:AudioParam,target:number,t:number,ramp=.16)=>param.setTargetAtTime(target,t,ramp)
 
 // The oscillators and filtered noise share one master. Fans are filtered
@@ -205,6 +205,31 @@ function mix(ctx:AudioContext,mobile:boolean){
   let detent=-1
   function cue(which:Cue){
     const t=ctx.currentTime+.004
+    if(which==='gate'){
+      for(const side of [-1,1]){
+        ping(164.81+side*.4,.063,t,.46,2.9,keys,side*.48,1.5)
+        ping(659.26,.026,t+.36,.45,2.3,keys,side*.33,1+side*.004)
+      }
+      return
+    }
+    if(which==='tunnel'){
+      for(const side of [-1,1]){
+        ping(104+side*.64,.14,t,.41,4.1,keys,side*.46,.38)
+        ping(55+side*.25,.105,t+.18,1.18,3.8,keys,side*.28,1.53)
+        const envelope=gain(0,keys)
+        const sources:AudioBufferSourceNode[]=[]
+        const wind=breath(120,.78,1,side*.72,envelope,sources)
+        wind.setValueAtTime(120,t)
+        wind.exponentialRampToValueAtTime(1540+side*165,t+1.32)
+        wind.exponentialRampToValueAtTime(184,t+4.71)
+        envelope.gain.linearRampToValueAtTime(.082,t+.72)
+        envelope.gain.linearRampToValueAtTime(.028,t+2.95)
+        envelope.gain.linearRampToValueAtTime(.1,t+4.4)
+        envelope.gain.exponentialRampToValueAtTime(.0001,t+5.44)
+        for(const source of sources)source.stop(t+5.5)
+      }
+      return
+    }
     if(which==='soundCheck'){
       // Wait for the master fade, then play a brief fifth in the range of
       // small speakers. No sample download or voice interruption required.

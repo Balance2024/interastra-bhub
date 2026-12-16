@@ -15,7 +15,7 @@ import {screen as display,cluster,keyLegends,dialLegends,type Weather} from './i
 
 const black=paint(0x16191d,.24,.63),silver=powder(0xc7bfae,.77,.308),soft=powder(0x454343,.25,.451)
 export type Action='view'|'orbit'|'map'|'terminal'|'assist'|'brake'|'takeover'|'slower'|'faster'|'help'|'mute'|'throttle'|'light'|'stick'
-export interface PanelState{takeover?:number,touchAudio?:AudioState,orbitMode:OrbitMode,departure?:Departure,aligned?:boolean,power?:number,meter?:()=>Float32Array|undefined,setting:number,motion:number,brake?:boolean,mute:boolean,hidden:boolean,lever:number,lights:number,computer?:string,steerX:number,steerY:number}
+export interface PanelState{takeover?:number,touchAudio?:AudioState,orbitMode:OrbitMode,departure?:Departure,aligned?:boolean,power?:number,meter?:()=>Float32Array|undefined,setting:number,motion:number,invertPitch:boolean,brake?:boolean,mute:boolean,hidden:boolean,lever:number,lights:number,computer?:string,steerX:number,steerY:number}
 export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
   const group=new T.Group(),targets:T.Object3D[]=[]
   group.position.copy(pilot)
@@ -110,6 +110,7 @@ export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
   let mobile:ReturnType<typeof mobileDeck>|undefined
   const touchTargets:T.Object3D[]=[]
   let last=-100,tick=-100,position=0,pressed=-1e4,lastSetting:number|undefined,checking=false
+  let chartBodies=bodies
   function actuate(action:Action){
     mobile?.press(action)
     if(action==='takeover'||action==='stick')pressed=performance.now()
@@ -173,7 +174,10 @@ export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
     const states=[f.assist,s.brake,s.touchAudio?s.touchAudio==='playing':!s.mute,s.lights>.45]
     switches.forEach((g,i)=>{g.rotation.x=T.MathUtils.damp(g.rotation.x,states[i]?-.345:.497,39,dt)})
     const checklist=!!d?.checklist
-    if(checklist===checking&&now-last<(s.takeover?32:checklist?50:f.anchor||f.trip?100:45))return
+    // A handoff retires the previous globe texture. Bind the new one on
+    // the first frame even when the normal dial cadence would skip it.
+    if(chartBodies===bodies&&checklist===checking&&now-last<(s.takeover?32:checklist?50:f.anchor||f.trip?100:45))return
+    chartBodies=bodies
     checking=checklist
     last=now
     updateCluster(f,s,attitude)

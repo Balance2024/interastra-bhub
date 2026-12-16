@@ -7,7 +7,9 @@ import type {Flight} from './flight.ts'
 // Match the reference used by assisted flight at the local capture boundary.
 export function manualReference(f:Flight,i=f.nearest){
   const up=f.position.clone().sub(center(i,f.t))
-  const range=up.length(),local=range<=bodies[i].captureRadius
+  // A validated parking level can round a few centimetres outside the
+  // computed limit. Its anchor still defines the observer's local frame.
+  const range=up.length(),local=f.anchor?.body===i||range<=bodies[i].captureRadius
   const velocity=f.velocity.clone()
   let north:V
   if(local){

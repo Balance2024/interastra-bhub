@@ -132,10 +132,12 @@ export function world(){
   void loadStorm().then(tex=>{stormMap.value=tex}).catch(()=>console.warn('Using procedural storm'))
   let effect=1,rush=0,crest=0
   return {scene,camera,tex,clouds,night,cloudSteps,cloudExtra,transmission:sky.transmission,
+    ready:(i:number)=>!!tex[i].image?.width,
     unbind:aurora.unbind,
     render(renderer:T.WebGLRenderer){renderer.render(scene,camera);aurora.composite(renderer,camera)},
     dispose(){
       aurora.unbind()
+      cities.stop()
       coast.dispose()
       for(const i of solids)heights[i].dispose()
     },

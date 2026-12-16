@@ -4,10 +4,15 @@ import {watch} from './watch.ts'
 import * as T from 'three'
 import {Vector3 as V} from 'three'
 import {Flight,light,bodies} from './flight.ts'
+import {flightControls,flightKeys} from './piloting.ts'
 import {FlightClock,RouteTimer,hasTicket} from './flightTiming.ts'
 import {approachAttitude,orbitalAttitude,orbitLabel,orbitModes,type OrbitMode} from './orbitalAttitude.ts'
 import {blockedBy,chase,sight} from './pointing.ts'
-import {active,bodyIndex,center,epoch,session,spokenName,type Level} from './system.ts'
+import {active,bindFrame,bodyIndex,center,epoch,inFrame,isolated,session,spokenName,type Level} from './system.ts'
+import {wormholes} from './wormholes/control.ts'
+import {arrival} from './wormholes/course.ts'
+import {discard,type Exit} from './wormholes/stage.ts'
+import {checkpoint,resumeFrame} from './wormholes/resume.ts'
 import {journeyKey} from './universe/session.ts'
 import {boarding} from './boarding.ts'
 import {seatResponse} from './seat.ts'
@@ -36,7 +41,7 @@ const tips:Record<Action,string>={
   orbit:'Orbital attitude   ·   O   ·   Horizon / Surface / Observation',
   map:'Navigation   ·   N',terminal:'Flight computer   ·   Enter',help:'Pilot guide   ·   ?',
   assist:'Toggle assistance   ·   V',brake:'Brake   ·   X',mute:'Toggle audio   ·   M',light:'Cabin lights   ·   L',
-  takeover:'Take over   ·   B',stick:'Take over   ·   Drag to steer',throttle:'Drag up or down   ·   Thrust',slower:'Reduce thrust   ·   −',faster:'Increase thrust   ·   +'
+  takeover:'Take over   ·   B',stick:'Take over   ·   Arrows to steer',throttle:'Drag up or down   ·   Thrust',slower:'Reduce thrust   ·   −',faster:'Increase thrust   ·   +'
 }
 function tooltip(what:Action|null=null,x=0,y=0){
   if(what===hover)return
@@ -53,6 +58,10 @@ function tooltip(what:Action|null=null,x=0,y=0){
   },560)
 }
 const storageKey=journeyKey(active.id,session?.digest)
+let ownsDeck=false
+const pilot=watch(()=>{
+  if(ownsDeck)interrupt('A newer tab has control of this flight.','Resume here')
+},isolated?'interastra.owner.'+active.id+'.'+session!.digest:undefined)
 const clock=new FlightClock(active.solar&&(location.origin==='https://interastra.online'||
   ['127.0.0.1','localhost','[::1]'].includes(location.hostname)))
 const clockReady=clock.sync()
@@ -66,15 +75,16 @@ function paintStage(value:number,line:string){
 }
 await paintStage(84,'Building the flight deck')
 await clockReady
+if(!isolated)await resumeFrame(storageKey,pilot.check)
 const f=new Flight(clock.now()/1000-epoch),g=graphics(canvas,f),v=g.view
 const timer=new RouteTimer(clock,f,notice=>{
   if(!pilot.check())return
   save()
   if(notice&&!interrupted&&!document.hidden)message((f.anchor?bodies[f.anchor.body].name+'  ·  ':'')+notice,3600)
 })
-const keys=new Set<string>(),ray=new T.Raycaster()
+const keys=flightControls(),ray=new T.Raycaster()
 const seat=seatResponse()
-const settings:PanelState={orbitMode:'Horizon',motion:1,setting:1,mute:false,hidden:false,lever:0,lights:1,steerX:0,steerY:0}
+const settings:PanelState={orbitMode:'Horizon',motion:1,invertPitch:false,setting:1,mute:false,hidden:false,lever:0,lights:1,steerX:0,steerY:0}
 let interrupted=false,ready=false,seatedOnce=false,resumed=false
 let arrivalTurn=false
 let departure:ReturnType<typeof departureCourse>|undefined
@@ -87,7 +97,7 @@ let trackingShot=true,following=false,customZoom=false,watching:number|undefined
 let lastSaved=0,stamp=clock.now(),since=performance.now(),noticeTimer=0
 const sound=audio(v,handheld.matches)
 settings.meter=sound.spectrum
-const dialog=panel({f,timing:()=>timer.status,look:()=>g.space.camera.quaternion,sound,settings,command,display:g.display,orient,reset:resetFlight,save,route:chart,release:resetKeys})
+const dialog=panel({f,timing:()=>active.solar?timer.status:'',look:()=>g.space.camera.quaternion,sound,settings,command,display:g.display,orient,reset:resetFlight,save,route:chart,release:resetKeys})
 async function library(){
   resetKeys()
   if(dialog.isOpen())dialog.dismiss()
@@ -99,35 +109,126 @@ get('manage-worlds').onclick=library
 let lastPhase='',wasFlying=false
 const manualSpeeds=[.001,.01,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
 const clamp=T.MathUtils.clamp
-const nav=navigation(f,g.space.tex,(engaged,origin)=>{
-  resetKeys()
-  if(!engaged)sound.cue('close')
-  if(engaged){
-    timer.clear()
-    metrics.course()
-    arrivalTurn=true;watching=undefined;tracking=true;announced=false;wasFlying=true;free=false;sound.stopVoice();sound.cue('course')
-    const p=f.trip!
-    departure=departureCourse(p,g.attitude)
-    previousAge=0
-    const destination=spokenName(p.body)
-    sound.speak('Course confirmed for '+destination+'.'+(p.departure?' Preparing for departure.':''))
-    centerView(true,true)
-    message(bodies[f.trip!.body].name+'  ·  Autopilot engaged')
-    void timer.depart(origin)
+let priorSetting:number|undefined
+let alignGate:T.Quaternion|undefined
+const portal=wormholes(f,g.attitude,g.render,{
+  available:()=>!interrupted&&pilot.check(),
+  motion:()=>motionLevel(),
+  armed(speed){
+    resetKeys()
+    priorSetting=settings.setting
+    settings.setting=manualSpeeds.find(n=>n>=speed)??1
+    settings.hidden=false
+    tracking=following=free=arrivalTurn=false
+    watching=undefined
+    centerView(true)
+    // The only case where the initial bearing can be obstructed is a
+    // close survey. Present the safe opening without applying any thrust.
+    const direction=portal.face()
+    if(direction&&direction.angleTo(g.attitude)>.2)alignGate=direction
+    message('')
+    sound.stopVoice()
+    sound.cue('gate')
     save()
+  },
+  align:recenter,
+  enter(){
+    resetKeys()
+    message('')
+    timer.clear()
+    tracking=following=free=false
+    sound.stopVoice()
+    sound.cue(motionLevel()===0?'switch':'tunnel')
+    save()
+  },
+  commit:changeSystem,
+  finish(note){
+    alignGate=undefined
+    if(priorSetting!==undefined)settings.setting=priorSetting
+    priorSetting=undefined
+    resetKeys()
+    save()
+    if(note)message(note+(canSave?'':'  ·  Session only'))
   }
-},click,i=>{
-  if(!f.anchor)return
-  free=false
-  tracking=true
-  arrivalTurn=false
-  watching=i
-  centerView(true,true)
-  const blocked=blockedBy(f.position,i,f.t)
-  const note=blocked===undefined?'Holding '+bodies[f.anchor.body].name+' orbit':'Behind '+bodies[blocked].name
-  message('Facing '+bodies[i].name+'  ·  '+note)
+})
+function buildChart(reuse?:T.WebGLRenderer){
+  return navigation(f,g.space.tex,(engaged,origin)=>{
+    resetKeys()
+    if(!engaged)sound.cue('close')
+    if(engaged){
+      portal.end()
+      timer.clear()
+      if(active.solar)metrics.course()
+      arrivalTurn=true;watching=undefined;tracking=true;announced=false;wasFlying=true;free=false;sound.stopVoice();sound.cue('course')
+      const p=f.trip!
+      departure=departureCourse(p,g.attitude)
+      previousAge=0
+      const destination=spokenName(p.body)
+      sound.speak('Course confirmed for '+destination+'.'+(p.departure?' Preparing for departure.':''))
+      centerView(true,true)
+      message(bodies[f.trip!.body].name+'  ·  Autopilot engaged')
+      if(active.solar)void timer.depart(origin)
+      save()
+    }
+  },click,i=>{
+    if(!f.anchor)return
+    portal.end()
+    free=false
+    tracking=true
+    arrivalTurn=false
+    watching=i
+    centerView(true,true)
+    const blocked=blockedBy(f.position,i,f.t)
+    const note=blocked===undefined?'Holding '+bodies[f.anchor.body].name+' orbit':'Behind '+bodies[blocked].name
+    message('Facing '+bodies[i].name+'  ·  '+note)
+    save()
+  },{exterior:()=>toggle(false),toggleSound:()=>action('mute'),audio:sound.state},isolated?undefined:portal.links,reuse)
+}
+let nav=buildChart()
+function systemLabel(){
+  if(isolated)return
+  sessionTag.hidden=active.solar||settings.hidden
+  sessionTag.textContent=active.solar?'':active.name+'  ·  '+active.classification
+}
+function changeSystem(exit:Exit){
+  const previous={model:active,data:session},oldSpace=g.space
+  const arrived=inFrame(exit.target,()=>arrival(exit.stop,f.t,f.weatherT).save())
+  if(previous.model.solar&&canSave){
+    save()
+    if(canSave)try{
+      const raw=localStorage.getItem(storageKey)
+      if(raw)localStorage.setItem(checkpoint,raw)
+    }catch{throw Error('Cannot protect this departure. Free browser storage and try again.')}
+  }
+  // Validate in the destination frame before releasing any of the old
+  // resources. This is a single synchronous handoff, never a URL change.
+  const before=f.save()
+  try{
+    bindFrame(exit.target)
+    if(!f.restore(arrived,0))throw Error('Could not confirm exit orbit.')
+    g.replaceSpace(exit.space)
+    nav=buildChart(nav.dispose(true))
+  }catch(e){
+    bindFrame(previous)
+    f.restore(before,0)
+    g.replaceSpace(oldSpace)
+    nav=buildChart(nav.dispose(true))
+    throw e
+  }
+  timer.clear()
+  resetKeys()
+  departure=settings.departure=returning=watching=alignGate=undefined
+  wasFlying=announced=free=customZoom=false
+  arrivalTurn=tracking=following=true
+  v.yaw=v.pitch=0
+  centerView(true,false,1620)
+  g.attitude.copy(guidance())
+  dialog.changeSystem()
+  systemLabel()
+  discard(oldSpace)
+  previous.model.dispose()
   save()
-},{exterior:()=>toggle(false),toggleSound:()=>action('mute'),audio:sound.state})
+}
 function click(which:Cue='key'){sound.activate();sound.cue(which)}
 function showDialog(which:Dialog,speak=false){
   if(!v.inside&&which==='terminal')toggle(true)
@@ -164,12 +265,12 @@ function framing(){
   }
   return pose
 }
-function centerView(resetOutside=false,keepDistance=false){
+function centerView(resetOutside=false,keepDistance=false,durationMs?:number){
   if(v.inside)document.getElementById('returnHint')?.remove()
   if(resetOutside){following=tracking;if(!keepDistance)customZoom=false}
   const from={...v,az:Math.atan2(Math.sin(v.az),Math.cos(v.az))}
   const span=resetOutside&&!v.inside?355+Math.abs(from.az)*159:228+Math.hypot(from.yaw,from.pitch)*126
-  returning={start:performance.now(),span,from,resetOutside,keepDistance}
+  returning={start:performance.now(),span:durationMs??span,from,resetOutside,keepDistance}
   if(reduced.matches)settleView(performance.now(),true)
 }
 function settleView(now:number,finish=false){
@@ -178,21 +279,31 @@ function settleView(now:number,finish=false){
   const a=finish?1:T.MathUtils.smootherstep(now-start,0,span)
   v.yaw=from.yaw*(1-a);v.pitch=from.pitch*(1-a)
   if(resetOutside){
-    const aim=following?framing():{az:0,bank:0,elevation:.18,shoulder:0}
+    const approach=portal.active&&!portal.locked
+    const aim=approach?{az:.48,bank:.045,elevation:.05,shoulder:1.6}:
+      following?framing():{az:0,bank:0,elevation:.18,shoulder:0}
     v.shoulder=T.MathUtils.lerp(from.shoulder,aim.shoulder,a)
     v.az=T.MathUtils.lerp(from.az,aim.az,a);v.bank=T.MathUtils.lerp(from.bank,aim.bank,a)
     v.elevation=T.MathUtils.lerp(from.elevation,aim.elevation,a)
-    if(!keepDistance||!customZoom)v.distance=T.MathUtils.lerp(from.distance,following?55:43,a)
+    if(!keepDistance||!customZoom)v.distance=T.MathUtils.lerp(from.distance,approach?59:following?55:43,a)
   }
   if(a===1){returning=undefined;save()}
 }
 function recenter(){
-  watching=undefined;free=false
+  keys.releaseArrows()
+  free=false
+  if(portal.active){
+    alignGate=portal.face()
+    centerView(true)
+    return
+  }
+  watching=undefined
   if(f.trip||f.anchor)tracking=true
   centerView(true)
   save()
 }
 function orient(mode:OrbitMode){
+  portal.end()
   settings.orbitMode=mode
   click('switch')
   if(started&&f.anchor){
@@ -216,6 +327,7 @@ function resetFlight(){
   // Only an explicit, confirmed reset may replace an unreadable snapshot.
   // Keep its bytes separately first so even this recovery is reversible.
   if(!pilot.check())return
+  portal.end()
   if(unreadableSave!==undefined)try{
     if(localStorage.getItem(storageKey)!==unreadableSave){
       message('Saved flight changed. Reload before resetting.',6500)
@@ -250,15 +362,27 @@ function message(s:string,ms=2800){
   if(ms>0)noticeTimer=window.setTimeout(()=>notice.textContent='',ms)
 }
 function endDrag(){drag=null;settings.takeover=0;canvas.style.cursor='grab'}
-function resetKeys(){tooltip();keys.clear();endDrag();settings.steerX=settings.steerY=0}
+let thrusting=false
+function releaseDrive(){
+  if(!thrusting)return
+  thrusting=false
+  // Brake in the local flight frame. A wormhole carries that frame along
+  // the original orbit. Leave charted flights and drift alone.
+  if(f.assist&&!f.trip&&!f.anchor&&!f.stopping&&!portal.locked)f.brake()
+}
+function resetKeys(){
+  tooltip();keys.clear();endDrag();portal.release();releaseDrive()
+  settings.steerX=settings.steerY=0
+}
 function save(){
   if(!started||!canSave||!pilot.check())return
   try{
     const data={flight:f.save(),timing:timer.save,attitude:g.attitude.toArray(),view:v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
       watching:tracking&&f.anchor&&watching!==undefined?(active.solar?watching:bodies[watching].id):undefined,
-      preview:session?{name:active.name,version:session.world.version}:undefined,
+      preview:isolated&&session?{name:active.name,version:session.world.version}:undefined,
+      source:!isolated?session?.channel:undefined,
       departurePose:departure&&departure.trip===f.trip?departure.original.toArray():undefined,
-      setting:settings.setting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion}
+      setting:priorSetting??settings.setting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion,invertPitch:settings.invertPitch}
     localStorage.setItem(storageKey,JSON.stringify(data))
     lastSaved=clock.now()
   }catch{canSave=false;message('Storage unavailable  ·  Session only',5500)}
@@ -307,6 +431,7 @@ function restore(){
     following=tracking&&data.following===true
     v.shoulder=0
     if(Number.isFinite(data.motion))settings.motion=clamp(data.motion,0,1)
+    settings.invertPitch=data.invertPitch===true
     if(following)Object.assign(v,framing())
     if(manualSpeeds.includes(data.setting))settings.setting=data.setting
     settings.mute=!!data.mute;settings.lights=data.lights===.25?.25:1
@@ -325,7 +450,7 @@ function restore(){
     else if(data.flight.anchor)rotateOrbit(Math.max(0,age))
     message((data.flight.ephemeris===undefined&&f.trip?'Course updated for JPL positions':'Flight restored')+'  ·  '+f.phase)
     if(offline)clock.useSavedTime(f.t)
-    timer.restore(data.timing)
+    if(active.solar)timer.restore(data.timing)
   }catch{
     unreadableSave=raw;canSave=false
     get('save-problem').hidden=false
@@ -359,7 +484,10 @@ function toggle(inside=!v.inside){
     sound.speak('Welcome aboard. All systems ready.')
   }else if(v.inside)click('switch')
   sound.update(f,settings.power??0,settings.mute,settings.departure)
-  resetKeys()
+  // Keep held flight keys across camera cuts. Menus and focus loss
+  // release the controls independently.
+  tooltip();endDrag()
+  if(free){keys.releaseArrows();free=false;centerView()}
   document.getElementById('returnHint')?.remove()
   syncView()
   returnHint()
@@ -436,12 +564,12 @@ function action(name:Action){
   save()
 }
 const takeoverMs=750
-function gesture(hot:Action|null,button:number){
+function gesture(hot:Action|null,button:number,touch:boolean){
   if(!v.inside)return 'orbit'
   if(f.trip||free||button===2||hot==='map')return 'look'
-  if(hot==='throttle'||hot==='stick')return hot
+  if(hot==='throttle'||hot==='stick'&&touch)return hot
   if(hot)return 'key'
-  return f.anchor||away()?'look':'steer'
+  return !touch||f.anchor&&!portal.active||away()?'look':'steer'
 }
 let drag:{x:number,y:number,lastX:number,lastY:number,id:number,button:number,hot:Action|null,
   moved:boolean,sx:number,sy:number,viewTap:boolean,start:number,mode:ReturnType<typeof gesture>,hold:Flight['trip']}|null=null
@@ -463,7 +591,7 @@ function pick(x:number,y:number):{hot:Action|null,viewTap:boolean}{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerleave=()=>tooltip()
 canvas.onpointerdown=e=>{
-  if(interrupted||!ready||nav.isOpen()||dialog.isOpen())return
+  if(interrupted||!ready||portal.locked||nav.isOpen()||dialog.isOpen())return
   if(e.pointerType==='touch'&&!e.isPrimary){endDrag();return}
   if(drag)return
   tooltip()
@@ -474,10 +602,10 @@ canvas.onpointerdown=e=>{
   // turn into a steering command, or a short press into a takeover.
   const hold=e.button===0&&(hot==='takeover'||hot==='stick')?f.trip:null
   drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,id:e.pointerId,button:e.button,hot,
-    moved:false,sx:0,sy:0,viewTap,start:performance.now(),hold,mode:gesture(hot,e.button)}
+    moved:false,sx:0,sy:0,viewTap,start:performance.now(),hold,mode:gesture(hot,e.button,e.pointerType==='touch')}
 }
 canvas.onpointermove=e=>{
-  if(nav.isOpen()||dialog.isOpen())return
+  if(portal.locked||nav.isOpen()||dialog.isOpen())return
   if(!drag){
     if(e.pointerType==='touch')return
     const {hot,viewTap}=pick(e.clientX,e.clientY)
@@ -512,6 +640,7 @@ canvas.onpointermove=e=>{
     v.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw))
     v.pitch=clamp(v.pitch+dy*Math.min(gain,.0045),-.86,.99)
   }else if(drag.mode==='steer'&&!f.trip){
+    alignGate=undefined
     tracking=false
     g.attitude.multiply(angles(-dx*.003,-dy*.003)).normalize()
     settings.steerX=clamp(dx*.15,-1,1);settings.steerY=clamp(dy*.15,-1,1)
@@ -538,7 +667,7 @@ canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)endDrag()}
 let wheel=0
 canvas.addEventListener('wheel',e=>{
   e.preventDefault()
-  if(nav.isOpen()||dialog.isOpen())return
+  if(portal.locked||nav.isOpen()||dialog.isOpen())return
   if(!v.inside){customZoom=true;trackingShot=false;returning=undefined;v.distance=clamp(v.distance*Math.exp(e.deltaY*.001),23,115);save();return}
   wheel+=e.deltaY
   if(Math.abs(wheel)>=26){adjust(-Math.sign(wheel));wheel=0}
@@ -576,9 +705,14 @@ g.beacon.menu.addEventListener('click',e=>{
 })
 enter.onclick=()=>toggle(true)
 const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
-const flightKeys=['KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft']
 window.addEventListener('keydown',e=>{
   if(interrupted||!ready||e.metaKey||e.altKey||controls.menu.open||g.beacon.menu.open||document.querySelector('#library[open]'))return
+  if(portal.locked){
+    if(e.code==='KeyM'&&!e.repeat)action('mute')
+    if(e.code==='KeyC'&&!e.repeat)toggle()
+    return
+  }
+  if(e.target instanceof Node&&portal.guide.contains(e.target)&&['Enter','Space'].includes(e.code))return
   if(e.target instanceof Node&&controls.tools.contains(e.target)&&['Enter','Space'].includes(e.code))return
   if(e.target===g.beacon.moon&&['Space','Enter'].includes(e.code))return
   if(e.target===g.beacon.link){
@@ -587,9 +721,14 @@ window.addEventListener('keydown',e=>{
   }
   sound.activate();tooltip()
   if(dialog.isOpen()){if(e.code==='Escape'){e.preventDefault();dialog.dismiss()}return}
-  if(nav.isOpen()){if(!e.repeat||e.code.startsWith('Arrow'))nav.keyboard(e);return}
+  if(nav.isOpen()){
+    if(e.repeat&&['Enter','NumpadEnter'].includes(e.code))e.preventDefault()
+    if(!e.repeat||e.code.startsWith('Arrow'))nav.keyboard(e)
+    return
+  }
   if(e.repeat)return
   const k=e.code
+  if(portal.active&&k==='Escape'){portal.end('Wormhole closed');return}
   if(k==='KeyN'){e.preventDefault();chart();return}
   if(!started&&k==='Slash'){e.preventDefault();showDialog('help');return}
   if(!started){if(k==='Enter'||k==='Space'||k==='KeyC'){e.preventDefault();toggle(true)}return}
@@ -597,21 +736,28 @@ window.addEventListener('keydown',e=>{
   if(buttons[k]){e.preventDefault();action(buttons[k]);return}
   if(k==='KeyC')toggle()
   if(k==='KeyF'){
+    keys.releaseArrows()
     free=!free
-    if(free)message('Free look  ·  Drag to look around')
-    else{centerView();message(f.trip||f.anchor?'':'Steering on')}
+    if(free){returning=undefined;message('Look around  ·  Arrow keys  ·  F to finish')}
+    else{centerView();message(f.trip?'':'Arrows steer')}
   }
   if(k==='KeyH'){settings.hidden=!settings.hidden;sessionTag.hidden=active.solar||settings.hidden;notice.textContent=''}
   if(k==='KeyR'||k==='Escape'){
     recenter()
   }
-  if(flightKeys.includes(k)){
+  if(flightKeys.has(k)){
     e.preventDefault()
-    if(f.trip){if(!k.startsWith('Shift'))locked();return}
-    keys.add(k)
+    if(f.trip&&!(free&&k.startsWith('Arrow'))){if(!k.startsWith('Shift'))locked();return}
+    keys.press(k)
   }
 })
-window.addEventListener('keyup',e=>{if(keys.delete(e.code))save()})
+window.addEventListener('keyup',e=>{
+  const tap=keys.tap(e.code,!free&&settings.invertPitch)
+  if(tap)steer(tap)
+  if(!keys.release(e.code))return
+  if(!keys.translation(portal.holding).lengthSq())releaseDrive()
+  save()
+})
 window.addEventListener('blur',resetKeys)
 window.addEventListener('online',async()=>{
   if(interrupted||!pilot.check())return
@@ -631,13 +777,13 @@ window.addEventListener('pagehide',e=>{
   save()
   if(e.persisted)return
   interrupted=true
+  portal.end()
   // Do not run graphics recovery for deliberately released contexts.
   lifetime.abort()
   sound.dispose()
   nav.dispose()
   g.dispose()
 })
-const held=(key:string)=>+(!f.trip&&keys.has(key))
 function rotateOrbit(dt:number){
   const o=f.anchor
   if(!o)return
@@ -682,6 +828,26 @@ function updateDeparture(quiet:boolean){
     }
   }
 }
+function steer(turn:{yaw:number,pitch:number,roll:number}){
+  if(free&&(turn.yaw||turn.pitch)){
+    returning=undefined
+    if(v.inside){
+      v.yaw=T.MathUtils.euclideanModulo(v.yaw+turn.yaw*2+Math.PI,2*Math.PI)-Math.PI
+      v.pitch=clamp(v.pitch+turn.pitch*2,-.86,.99)
+    }else{
+      following=false
+      v.az+=turn.yaw*2
+      v.elevation=clamp(v.elevation+turn.pitch*2,-1.49,1.49)
+    }
+  }
+  if(f.trip)return
+  const yaw=free?0:turn.yaw,pitch=free?0:turn.pitch
+  if(turn.roll||yaw||pitch){
+    tracking=false
+    alignGate=undefined
+    g.attitude.multiply(angles(yaw,pitch,turn.roll)).normalize()
+  }
+}
 function tick(now:number,restoring=false){
   clock.checkSleep()
   const wall=clock.now(),dt=Math.max(0,(wall-stamp)/1000)
@@ -690,30 +856,35 @@ function tick(now:number,restoring=false){
   since=now
   settleView(now)
   const stick=!f.trip&&drag?.mode==='stick'&&drag.moved?drag:undefined
-  const roll=held('KeyQ')-held('KeyE')
-  const yaw=clamp(held('ArrowLeft')-held('ArrowRight')-(stick?.sx??0),-1,1)
-  const pitch=clamp(held('ArrowUp')-held('ArrowDown')-(stick?.sy??0),-1,1)
-  if(roll||yaw||pitch){
-    tracking=false
-    g.attitude.multiply(angles(yaw*elapsed*.69,pitch*elapsed*.69,roll*elapsed*.91)).normalize()
+  const turn=keys.steer(elapsed,!free&&settings.invertPitch)
+  if(stick){turn.yaw-=stick.sx*elapsed*.69;turn.pitch-=stick.sy*elapsed*.69}
+  steer(turn)
+  if(alignGate){
+    g.attitude.rotateTowards(alignGate,reduced.matches?Math.PI:elapsed*1.8)
+    if(g.attitude.angleTo(alignGate)<.001)alignGate=undefined
   }
-  const thrust=new V(held('KeyD')-held('KeyA'),held('Space')-Math.max(held('ControlLeft'),held('ControlRight')),held('KeyS')-held('KeyW'))
-  if(thrust.lengthSq())manual()
+  const thrust=f.trip?new V():keys.translation(portal.holding)
+  if(thrust.lengthSq())thrusting=true
+  else releaseDrive()
+  if(thrust.lengthSq()&&(f.anchor||f.stopping))manual()
   const lever=clamp(-thrust.z,-1,1)
   settings.lever+=(lever-settings.lever)*(1-Math.exp(-elapsed*9))
-  settings.steerX=T.MathUtils.damp(settings.steerX,-yaw,yaw?24:7,elapsed)
-  settings.steerY=T.MathUtils.damp(settings.steerY,-pitch,pitch?24:7,elapsed)
-  const power=settings.setting*((held('ShiftLeft')||held('ShiftRight'))?5:1)
+  const deflection=Math.max(.0001,elapsed*.78)
+  const yaw=free?0:turn.yaw,pitch=free?0:turn.pitch
+  settings.steerX=T.MathUtils.damp(settings.steerX,clamp(-yaw/deflection,-1,1),yaw?24:7,elapsed)
+  settings.steerY=T.MathUtils.damp(settings.steerY,clamp(-pitch/deflection,-1,1),pitch?24:7,elapsed)
+  const power=settings.setting*(keys.boost?5:1)
   thrust.setLength(Math.min(power,light)).applyQuaternion(g.attitude)
   const oldPhase=f.phase,anchor=f.anchor
   const stopping=f.stopping
   const destination=f.trip?.destination
   f.step(dt,thrust)
+  portal.step(!!thrust.lengthSq(),!nav.isOpen()&&!dialog.isOpen()&&!document.hidden&&!controls.menu.open&&!restoring,motionLevel())
   timer.poll()
-  if(destination&&f.anchor===destination)metrics.arrived(bodies[destination.body].name)
+  if(active.solar&&destination&&f.anchor===destination)metrics.arrived(bodies[destination.body].name)
   updateHold()
   updateDeparture(restoring||dt>1.5)
-  if(stopping&&!f.stopping&&!restoring)message(f.anchor?'Orbit stabilized':'Braking complete',1550)
+  if(stopping&&!f.stopping&&!restoring&&!portal.locked)message(f.anchor?'Orbit stabilized':'Braking complete',1550)
   settings.brake=f.stopping||f.phase==='Safety brake'||f.phase==='Braking'
   if(!tracking||!f.anchor)watching=undefined
   settings.aligned=tracking&&watching===undefined
@@ -729,9 +900,9 @@ function tick(now:number,restoring=false){
       const rate=guided?(reduced.matches?.45:.79):1.42
       g.attitude.slerp(direction,Math.min(blend,elapsed*rate/Math.max(error,1e-6)))
     }
-  }else if(anchor&&f.anchor)rotateOrbit(dt)
+  }else if(anchor&&f.anchor&&!portal.active)rotateOrbit(dt)
   if(!tracking)following=false
-  if(!following&&!returning)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
+  if(!following&&!returning&&!portal.active)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
   if(following&&!returning){
     const target=framing(),a=restoring||dt>4||reduced.matches?1:1-Math.exp(-elapsed*5.3)
     v.shoulder=T.MathUtils.lerp(v.shoulder,1,a)
@@ -795,10 +966,11 @@ function frame(now:number){
   g.display.frame(now,document.hidden||g.cut.active||planning||dialog.isOpen(),g.loadClass)
   if(!planning||g.cut.active||now-lastScene>=32){
     lastScene=now
-    const place=currentGameOrbit()
+    const place=portal.active?undefined:currentGameOrbit()
     const rotation=place&&!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open&&
       !document.querySelector('#library[open]')&&orbitAim()?.rotation
-    g.draw(settings.lights,drive,seat,d,motion,place&&rotation?{place,rotation}:undefined)
+    const link=portal.draw(!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open,motion,thrusting)
+    g.draw(settings.lights,drive,seat,d,motion,place&&rotation?{place,rotation}:undefined,link)
   }
   nav.draw(now,seatedOnce)
   if(!ready){
@@ -821,6 +993,7 @@ function interrupt(reason:string,label?:string){
   metrics.pause()
   g.beacon.hide()
   interrupted=true
+  portal.end()
   resetKeys()
   controls.menu.close()
   if(dialog.isOpen())dialog.dismiss()
@@ -861,8 +1034,9 @@ function loop(now:number){
   if(!interrupted)try{frame(now)}catch(e){failed(e)}
   requestAnimationFrame(loop)
 }
-const pilot=watch(()=>interrupt('A newer tab has control of this flight.','Resume here'),
-  session?'interastra.owner.'+active.id+'.'+session.digest:undefined)
+ownsDeck=true
+if(!pilot.check())interrupt('A newer tab has control of this flight.','Resume here')
+systemLabel()
 restore()
 // Keep the saved exterior framing on journeys and at other worlds. The
 // offset that reveals Earth's sunlit limb can push an orbit button offscreen.

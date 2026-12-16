@@ -232,5 +232,10 @@ export function createSurfaces(scene:T.Scene,definitions:CelestialBody[],files:M
     }
     for(const g of geometries.values())g.dispose()
   }
-  return {tex:store.entries.map(e=>e.tex) as T.Texture[],update,prepareClouds,unbind,dispose}
+  function ready(i:number){
+    const entry=store.entries[i]
+    if(entry.failure)throw Error('Cannot generate the arrival surface.')
+    return !layers[i]||!!entry.coarse
+  }
+  return {tex:store.entries.map(e=>e.tex) as T.Texture[],ready,update,prepareClouds,unbind,dispose}
 }

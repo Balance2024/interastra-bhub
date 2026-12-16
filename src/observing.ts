@@ -189,9 +189,8 @@ function groundPoint(f:Flight,i:number){
 const aliases:Record<string,number>={earth:0,terra:0,home:0,moon:1,luna:1,lunar:1,sun:2,mercury:3,venus:4,mars:5,jupiter:6,saturn:7,uranus:8,neptune:9}
 // Include the system in the longest-literal match. A star whose name is a
 // prefix of the system name should not intercept a question about the system.
-const names=[...bodies.map(b=>searchKey(b.name)),searchKey(active.name)]
 export function references(text:string){
-  if(!active.solar)return phrases(text,names).filter(i=>i<bodies.length)
+  if(!active.solar)return phrases(text,[...bodies.map(b=>searchKey(b.name)),searchKey(active.name)]).filter(i=>i<bodies.length)
   const mentions=text.replace(/\bmoons\b/g,'').match(/\b(?:earth|terra|home|moon|luna|lunar|sun|mercury|venus|mars|jupiter|saturn|uranus|neptune)s?\b/g)??[]
   return Array.from(new Set(mentions.map(m=>aliases[m]??aliases[m.slice(0,-1)])))
 }

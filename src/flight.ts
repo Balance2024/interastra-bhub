@@ -101,9 +101,16 @@ export class Flight {
   private boundary?:ManualSample
   private timeRemainder=0
   private positionRemainder=new V()
-  constructor(t=Date.now()/1000-epoch){
+  // During a manual rendezvous match only the velocity of the reference
+  // frame. Never steer or translate the ship toward the aperture.
+  private referenceVelocity?:(t:number)=>V
+  matchFrame(reference?:(t:number)=>V){
+    this.boundary=undefined
+    this.referenceVelocity=reference
+  }
+  constructor(t=Date.now()/1000-epoch,orbit=firstOrbit(t)){
     this.t=this.weatherT=t
-    this.anchor=firstOrbit(t)
+    this.anchor=orbit
     this.sync()
   }
   private sync(){
@@ -191,7 +198,7 @@ export class Flight {
     const mid=start.clone().addScaledVector(vel,h*.5)
     const coast=vel.clone(),beforeCommand=vel.clone()
     if(brake||this.assist){
-      const desired=this.circular(i,mid,t+h*.5,vel)
+      const desired=this.referenceVelocity?.(t+h*.5)??this.circular(i,mid,t+h*.5,vel)
       if(!brake)capVelocity(desired.add(input))
       const delta=desired.sub(vel)
       const rate=brake?4.5:2.2
@@ -296,7 +303,9 @@ export class Flight {
       this.manual(end-this.t,input,brake)
     }
     this.t=end
-    if((this.assist||this.stopping)&&!input.lengthSq()&&(this.safetyBody<0||this.t>this.emergency)){
+    if(this.referenceVelocity&&this.stopping&&this.velocity.distanceTo(this.referenceVelocity(this.t))<.0001)
+      this.stopping=false
+    if(!this.referenceVelocity&&(this.assist||this.stopping)&&!input.lengthSq()&&(this.safetyBody<0||this.t>this.emergency)){
       const i=this.nearest,b=bodies[i],target=this.circular(i)
       const radius=this.position.distanceTo(center(i,this.t))
       // Near a planet remove only the extra velocity. Farther out, end a

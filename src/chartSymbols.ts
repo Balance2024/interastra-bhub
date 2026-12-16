@@ -7,7 +7,7 @@ import type {ChartLens} from './chartLens.ts'
 // A thin, prefiltered strip is sufficient on both instruments. The
 // physical renderer owns its own detailed material. A black-hole symbol
 // depicts a shadow contour and a schematic disk, never a solid surface.
-const ribbons=new Map<number,ReturnType<typeof makeRibbon>>()
+const ribbons=new WeakMap<typeof bodies[number],ReturnType<typeof makeRibbon>>()
 function makeRibbon(i:number){
   const b=bodies[i],r=b.rings,d=b.source?.disk
   if(b.slot!==undefined||(!r&&!d))return
@@ -40,8 +40,9 @@ function makeRibbon(i:number){
   return {inner,outer,color,map,orient}
 }
 export function ribbon(i:number){
-  if(!ribbons.has(i))ribbons.set(i,makeRibbon(i))
-  return ribbons.get(i)
+  const body=bodies[i]
+  if(!ribbons.has(body))ribbons.set(body,makeRibbon(i))
+  return ribbons.get(body)
 }
 export function chartRings(i:number,parent:T.Mesh){
   const strip=ribbon(i)

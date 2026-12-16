@@ -1,13 +1,14 @@
 import type {World} from './schema.ts'
 
-// One document, one active system. Only the isolated preview bootstrap and
-// test harness provide content, before importing the flight modules.
+// Preview documents never join the pilot's continuous journey.
 export interface DevelopmentSession {
   world:World
   files:Map<string,ArrayBuffer>
   digest:string
   channel:'library'|'cli'|'test'
 }
+export type TravelSession=Omit<DevelopmentSession,'channel'>&{channel:'gallery'|'installed'}
+export type SystemData=DevelopmentSession|TravelSession
 let preview:DevelopmentSession|undefined
 let launched=false
 export function preparePreview(value:DevelopmentSession){

@@ -1,15 +1,26 @@
 import {Vector3 as V} from 'three'
-import {au,helio,center,bodies,active,planeAxis} from './system.ts'
+import {au,helio,center,bodies,active,planeAxis,systemTable} from './system.ts'
 import {orbitalAtlas,type ChartLens} from './chartLens.ts'
 
 // Keep the calibrated Sol atlas keyed to trusted survey slots. An imported
 // world's ordinal can never pick up artwork or projection rules from Sol.
-export const atlas=active.solar?undefined:orbitalAtlas(active,planeAxis)
-export const moon=active.solar?active.index.get('sol.moon')!:-1
-const main=active.order.filter(i=>i!==moon)
+export let atlas:ReturnType<typeof orbitalAtlas>|undefined
+export let moon:number
+let main:number[]
 export type Scope=boolean|ChartLens
 const baseline=[.035,.017,.073,.024,.03,.027,.058,.048,.036,.033]
-export const size=atlas?.system.size??bodies.map(b=>baseline[b.slot!])
+export let size:number[]
+const atlases=new WeakMap<typeof active,NonNullable<typeof atlas>>()
+systemTable(()=>{
+  atlas=atlases.get(active)
+  if(!active.solar&&!atlas){
+    atlas=orbitalAtlas(active,planeAxis)
+    atlases.set(active,atlas)
+  }
+  moon=active.solar?active.index.get('sol.moon')!:-1
+  main=active.order.filter(i=>i!==moon)
+  size=atlas?.system.size??bodies.map(b=>baseline[b.slot!])
+})
 export function symbol(i:number,scope:Scope){
   if(typeof scope!=='boolean')return scope.size[i]
   if(!scope)return size[i]

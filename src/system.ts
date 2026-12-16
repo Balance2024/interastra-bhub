@@ -1,18 +1,18 @@
 import {Vector3 as V} from 'three'
-import {beginSession} from './universe/session.ts'
+import {beginSession,type SystemData} from './universe/session.ts'
 import type {PlanetarySystem} from './universe/registry.ts'
 import {irradiance,rad,type Level} from './universe/physics.ts'
 export {levels,epoch,utc,au,type Level} from './universe/physics.ts'
 
-// The flight, avionics, sky and computer bind to the same immutable choice.
-// Loading a package does not switch a running ship. A preview is a new
-// document with a distinct save; inactive systems have no resident renderer.
-export const session=beginSession()
-export const active:PlanetarySystem=session?
+// One local reference frame for flight, avionics and both cameras. A change
+// is synchronous, including derived tables. No await may split a frame.
+export let session:SystemData|undefined=beginSession()
+export const isolated=!!session
+export let active:PlanetarySystem=session?
   (await import('./universe/registry.ts')).compileSystem(session.world):
   (await import('./universe/sol.ts')).sol
-export const {bodies,center,motion,basis,helio,velocity,previousFrame,label:ephemerisLabel}=active
-export const ids=bodies.map((_,i)=>i)
+export let {bodies,center,motion,basis,helio,velocity,previousFrame,label:ephemerisLabel}=active
+export let ids=bodies.map((_,i)=>i)
 export const arrivalLevel=(i:number):Level=>bodies[i].preferred
 export function bodyIndex(id:string){
   const i=active.index.get(id)
@@ -20,7 +20,30 @@ export function bodyIndex(id:string){
   return i
 }
 export const spokenName=(i:number)=>['sol.sun','sol.moon'].includes(bodies[i].id)?'the '+bodies[i].name:bodies[i].name
-export const frameName=active.solar?'Earth':active.binary?'Barycentre':bodies[active.root].name
+const frameLabel=()=>active.solar?'Earth':active.binary?'Barycentre':bodies[active.root].name
+export let frameName=frameLabel()
+export type Frame={model:PlanetarySystem,data?:SystemData}
+const tables=new Set<()=>void>()
+export function systemTable(refresh:()=>void){
+  tables.add(refresh)
+  refresh()
+}
+export function bindFrame({model,data}:Frame){
+  if(isolated||model.source!==data?.world||model.solar!==!data)throw Error('Invalid flight frame.')
+  session=data
+  active=model
+  ;({bodies,center,motion,basis,helio,velocity,previousFrame,label:ephemerisLabel}=model)
+  ids=bodies.map((_,i)=>i)
+  frameName=frameLabel()
+  for(const refresh of tables)refresh()
+}
+// Scope a *synchronous* preflight or a distant lens exposure to its own
+// model. The pilot's frame is restored even if a shader or an exit fails.
+export function inFrame<T>(next:Frame,read:()=>T):T{
+  const here={model:active,data:session}
+  try{bindFrame(next);return read()}
+  finally{bindFrame(here)}
+}
 
 export function lightSource(position:V,t:number,exclude?:number){
   let best=-1,source:number|undefined

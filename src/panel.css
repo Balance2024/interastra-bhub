@@ -54,6 +54,10 @@ kbd{color:var(--key)}
 .bindings{display:grid;grid-template-columns:1fr 1fr;gap:22px;color:#dbe2e8;margin:0 0 16px;font-size:14px;border-block:1px solid var(--edge);padding:14px 0}
 .bindings span{display:grid;grid-template-columns:41% 59%;line-height:clamp(21px,3.1vh,27px)}
 .bindings b{color:var(--key);font-weight:500}
+.bindings em{font-style:normal}
+.pitch-option{display:flex;align-items:center;gap:9px;font-size:14px;margin:0 0 15px;cursor:pointer}
+.pitch-option input{accent-color:var(--key);margin:0}
+.pitch-option small{color:var(--soft);font-size:13px}
 #attitudes{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;margin:0 0 16px}
 #attitudes span{margin-right:auto}
 #attitudes kbd{color:var(--key);margin-left:5px}

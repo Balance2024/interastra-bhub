@@ -67,6 +67,7 @@ async function start(){
     const series=preview?undefined:orbitFile(orbitProgress()).catch(()=>{throw Error('ephemeris')})
     await Promise.all([series,import('./main.ts')])
   }catch(e){
+    if(e instanceof Error&&e.message==='Saved destination unavailable')return
     if(e instanceof Error&&/WebGL context/i.test(e.message)){metrics.failure('graphics');failedGraphics();return}
     if(e instanceof Error&&e.message==='ephemeris'){
       metrics.failure('orbits')

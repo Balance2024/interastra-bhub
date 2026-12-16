@@ -35,8 +35,10 @@ export function rings(){
 async function unpack(file:string){
   const res=await fetch('/maps/'+file+'.gz')
   if(!res.ok||!res.body)throw Error('Surface data unavailable')
-  const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
-  return new Response(stream).arrayBuffer()
+  // When the server sets Content-Encoding, fetch already decoded the map.
+  const payload=await res.arrayBuffer()
+  if(new DataView(payload).getUint16(0)!==0x1f8b)return payload
+  return new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 function weatherVolume(bytes=new ArrayBuffer(4),edge=1){
   if(bytes.byteLength!==edge**3*4)throw Error('Incomplete cloud density field')
@@ -132,10 +134,12 @@ export function world(){
   void loadStorm().then(tex=>{stormMap.value=tex}).catch(()=>console.warn('Using procedural storm'))
   let effect=1,rush=0,crest=0
   return {scene,camera,tex,clouds,night,cloudSteps,cloudExtra,transmission:sky.transmission,
+    ready:(i:number)=>!!tex[i].image?.width,
     unbind:aurora.unbind,
     render(renderer:T.WebGLRenderer){renderer.render(scene,camera);aurora.composite(renderer,camera)},
     dispose(){
       aurora.unbind()
+      cities.stop()
       coast.dispose()
       for(const i of solids)heights[i].dispose()
     },

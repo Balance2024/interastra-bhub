@@ -131,7 +131,7 @@ export function optics(renderer:T.WebGLRenderer,secondary=false){
     for(let n=0;n<4;n++)buffers[n].setSize(Math.max(1,w>>(n<2?2:3)),Math.max(1,h>>(n<2?2:3)))
     params.screen.value.set(w,h)
   }
-  function composite(craft:T.Scene,eye:T.PerspectiveCamera,inside:boolean,drawSky:(hull?:T.Texture)=>void,target:T.WebGLRenderTarget|null=null){
+  function composite(craft:T.Scene,eye:T.PerspectiveCamera,inside:boolean,drawSky:(hull?:T.Texture)=>void,target:T.WebGLRenderTarget|null=null,mask=true){
     if(!support){
       sky(drawSky,false,target)
       renderer.clearDepth()
@@ -154,7 +154,7 @@ export function optics(renderer:T.WebGLRenderer,secondary=false){
     params.radius.value=inside?.126:1.54
     params.lens.value=inside?.93:.85
     params.intensity.value=inside?.91:.758
-    sky(drawSky,true,target)
+    sky(drawSky,mask,target)
     output.render(renderer)
   }
   function unbind(){

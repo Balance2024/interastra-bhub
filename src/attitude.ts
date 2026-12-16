@@ -1,7 +1,7 @@
 import {Euler, Matrix4, Quaternion, Vector3 as V} from 'three'
 import {active,bodies,center,basis} from './system.ts'
-const terrain=active.solar?(await import('./geography.ts')).terrain:undefined
-const profile=active.solar?undefined:await import('./universe/opening.ts')
+import {terrain} from './geography.ts'
+import {opening} from './universe/opening.ts'
 
 export const north = new V(0,1,0)
 export function orientation(forward:V,up=north){
@@ -10,8 +10,8 @@ export function orientation(forward:V,up=north){
 export const localEarth = new V(.046,-.824,-.565).normalize()
 export const localSun = new V(-.704,.128,-1).normalize()
 export function initialPose(t:number){
-  if(profile){
-    const {radial,tangent}=profile.opening(t)
+  if(!active.solar){
+    const {radial,tangent}=opening(t)
     return {radial,tangent,rotation:orientation(tangent,radial),storm:new V()}
   }
   const sun=center(active.root,t).normalize()
@@ -48,15 +48,15 @@ export function initialPose(t:number){
     const q=new Quaternion().setFromAxisAngle(sun,Math.PI*k/180).multiply(frame)
     const projected=surface.clone().multiply(q)
     const n=cloudPoint.clone().applyQuaternion(projected)
-    if(Math.abs(n.y)>.62||!(terrain!(n.x,n.y,n.z)&128))continue
+    if(Math.abs(n.y)>.62||!(terrain(n.x,n.y,n.z)&128))continue
     let water=0,city=0
     for(const p of waters){
       const {x,y,z}=work.copy(p).applyQuaternion(projected)
-      if(terrain!(x,y,z)&128)water++
+      if(terrain(x,y,z)&128)water++
     }
     for(const p of lights){
       const {x,y,z}=work.copy(p).applyQuaternion(projected)
-      city+=Math.sqrt(terrain!(x,y,z)&127)
+      city+=Math.sqrt(terrain(x,y,z)&127)
     }
     const score=city*.331+water*1.35-27*Math.abs(Math.abs(n.y)-.371)-Math.max(0,waters.length*.865-water)*1.83
     if(score>best){best=score;rotation.copy(q);storm.copy(n)}

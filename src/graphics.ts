@@ -24,7 +24,8 @@ import {orbitBeacon} from './orbitBeacon.ts'
 import type {GameOrbit} from './orbitAccess.ts'
 import {shell} from './ship.ts'
 import {meridian} from './airframe.ts'
-import {world} from './world.ts'
+import {world,type Scenery} from './world.ts'
+import {wormholeLens,type LensFrame} from './wormholes/lens.ts'
 import {innerGlass} from './laminate.ts'
 import {angles,initialPose} from './attitude.ts'
 import {setExterior} from './pointing.ts'
@@ -35,7 +36,8 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   render.shadowMap.type=T.PCFShadowMap
   render.toneMapping=T.ACESFilmicToneMapping
   render.toneMappingExposure=1.13
-  const space=world(),post=optics(render),secondary=optics(render,true)
+  let space=world()
+  const post=optics(render),secondary=optics(render,true),lensEffect=wormholeLens(render)
   const cut=changeover(render,()=>{
     if(active.solar)return false
     const b=bodies[flight.nearest],a=b.source?.atmosphere
@@ -50,14 +52,16 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   sun.shadow.camera.near=1;sun.shadow.camera.far=87
   sun.shadow.normalBias=.006;sun.shadow.bias=-.00009
   sun.castShadow=true
-  const sourceColors=bodies.map(body=>new T.Color(body.color))
-  const companion=active.lights.length>1?new T.DirectionalLight(0xffffff,0):undefined
-  if(companion)craft.add(companion,companion.target)
+  let sourceColors=bodies.map(body=>new T.Color(body.color))
+  const companion=new T.DirectionalLight(0xffffff,0)
+  craft.add(companion,companion.target)
   const fill=new T.HemisphereLight(0xffefe7,0x8db5e5,.53)
   const earthshine=new T.DirectionalLight(0x83b5ff,.37)
   craft.add(earthshine,earthshine.target)
-  const panes=glazing(space.tex,space.clouds,space.night),cell=pressureCell()
-  const hull=shell(panes.material),cabin=deck(flight,space.tex,space),motors=propulsion()
+  const textures:T.Texture[]=[...space.tex]
+  const weather={clouds:{value:space.clouds.value as T.Texture},night:{value:space.night.value as T.Texture}}
+  const panes=glazing(textures,weather.clouds,weather.night),cell=pressureCell()
+  const hull=shell(panes.material),cabin=deck(flight,textures,weather),motors=propulsion()
   const jets=attitudeJets()
   craft.add(jets.group)
   const glass=innerGlass(hull,panes.material)
@@ -97,6 +101,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   // probes after a context restore. The cockpit and hull
   // stay mounted and the active simulation is untouched.
   function releaseBindings(){
+    lensEffect.dispose()
     cut.unbind()
     unbind(craft,space.scene)
     space.unbind()
@@ -109,7 +114,21 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
     prevInside=null
     render.resetState()
   }
-  function draw(lights:number,lever:number,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:{place:GameOrbit,rotation:T.Quaternion}){
+  function replaceSpace(next:Scenery){
+    next.camera.aspect=space.camera.aspect
+    next.cloudSteps.value=space.cloudSteps.value
+    next.cloudExtra.value=space.cloudExtra.value
+    space=next
+    textures.splice(0,textures.length,...space.tex)
+    weather.clouds.value=space.clouds.value
+    weather.night.value=space.night.value
+    sourceColors=bodies.map(b=>new T.Color(b.color))
+    rim.color.set(0xffc18a)
+    spill.color.set(0xffb779)
+    prevInside=null
+  }
+  function draw(lights:number,lever:number,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:{place:GameOrbit,rotation:T.Quaternion},link?:LensFrame){
+    if(!link)lensEffect.release()
     const pilot=fit.eye,ratio=fit.length/meridian.length
     const surge=departure?.rush??0
     const crest=(departure?.crest??0)*motion
@@ -117,7 +136,10 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
     const pressure=departure?.puff??0
     const impulse=departure?Math.max(load*.86,surge):0
     const idle=departure?.alignment??0
-    lights*=1-.27*load-.14*surge
+    const u=link?.phase??-1
+    const tunnel=u<0?0:T.MathUtils.smootherstep(u,0,.17)*(1-T.MathUtils.smootherstep(u,.78,1))
+    const pull=!link?0:u<0?T.MathUtils.smoothstep(link.age,0,1.25)*Math.min(1,1.45*link.gate.radius/link.offset.length()):u<.17?1-tunnel:0
+    lights*=1-.27*load-.14*surge-.34*tunnel
     motors.update(flight,lever,Math.max(0,flight.t-last),impulse,idle)
     last=flight.t
     cut.draw(view.inside,(seat,target)=>{
@@ -141,6 +163,10 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
         setExterior(eye,view,ratio)
       }
       eye.fov+=motion*((seat?3.8:6.4)*surge-1.23*(departure?.ignition??0))+2.7*crest
+      if(link){
+        eye.fov+=motion*(12*tunnel+3*pull)
+        eye.rotateZ(motion*tunnel*.067*Math.sin(6.28*u))
+      }
       eye.updateProjectionMatrix()
       if(beaconFrame&&!cut.active)beacon.draw(beaconFrame.place,attitude,eye,seat,beaconFrame.rotation)
       else beacon.hide()
@@ -191,7 +217,8 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
         rim.color.set(0xffc18a).lerp(tint,.86)
         spill.color.set(0xffb779).lerp(tint,.74)
       }
-      if(companion){
+      companion.intensity=0
+      if(active.lights.length>1){
         const other=active.lights.find(j=>j!==main)!
         const secondary=center(other,flight.t).sub(flight.position)
         companion.color.copy(sourceColors[other])
@@ -210,6 +237,25 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
       spill.position.set(key.x*1.92,.358,-.69).multiplyScalar(size).add(pilot)
       spill.target.position.set(key.x*.388,-.347,-1.017).multiplyScalar(size).add(pilot)
       spill.intensity=seat?direct*visible*1.59*size*size*T.MathUtils.smoothstep(Math.abs(key.x),.092,.576):0
+      if(link){
+        const shine=.63*pull+tunnel
+        const angle=u<0?0:u*11.5*motion
+        sun.intensity*=1-.97*tunnel
+        // Follow the mouth even when the pilot yaws away. In binaries,
+        // keep the secondary star's contribution as the aperture opens.
+        const bearing=u<0?link.offset.clone().applyQuaternion(attitude.clone().invert()):
+          new T.Vector3(31*Math.sin(angle),14*Math.cos(angle),-38)
+        const tint=new T.Color(0x84dcff).lerp(new T.Color(0xffb982),.5-.5*Math.cos(angle))
+        const glow=shine*(seat?4.1:6.3)
+        companion.intensity=companion.intensity*(1-tunnel)+glow
+        const share=glow/Math.max(companion.intensity,1e-8)
+        companion.position.lerp(bearing.setLength(47*ratio),share)
+        companion.color.lerp(tint,share)
+        earthshine.intensity*=1-tunnel
+        bounce.color.lerp(tint,.94*shine)
+        bounce.intensity+=shine*(seat?.83:1.05)
+        craft.environmentIntensity*=1-.61*tunnel
+      }
       const lens=target?secondary:post
       if(target)lens.resize(target.width,target.height)
       const steps=space.cloudSteps.value,extra=space.cloudExtra.value
@@ -224,7 +270,8 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
       lens.composite(craft,eye,seat,hull=>{
         if('prepareClouds' in space)space.prepareClouds(render,c,target,display.cloudPixels,hull)
         space.render(render)
-      },target)
+        if(link)lensEffect.paint(link,eye,c,attitude,seat)
+      },target,!link)
       space.cloudSteps.value=steps;space.cloudExtra.value=extra
     })
   }
@@ -238,5 +285,5 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight){
   function hitsGlass(ray:T.Raycaster){
     return ray.intersectObject(glass.pane,false).length>0
   }
-  return {view,attitude,draw,eye,space,render,cabin,beacon,hitsGlass,cut,display,recover,releaseBindings,dispose,get loadClass(){return loadClass}}
+  return {view,attitude,draw,eye,get space(){return space},replaceSpace,render,cabin,beacon,hitsGlass,cut,display,recover,releaseBindings,dispose,get loadClass(){return loadClass}}
 }

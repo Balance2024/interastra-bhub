@@ -1,5 +1,5 @@
 import {orbitModes,orbitLabel,type OrbitMode} from './orbitalAttitude.ts'
-import {active,type Level} from './system.ts'
+import {active,isolated,type Level} from './system.ts'
 import {suggestedBody} from './universe/knowledge.ts'
 import {Flight,bodies} from './flight.ts'
 import {report,companion,almanac,eta,type Instruction} from './companion.ts'
@@ -61,19 +61,21 @@ const html=`
     <div class="bindings">
       <div>
         <span><b>N</b>Navigation map</span><span><b>C</b>Switch view</span>
-        <span><b>W S · A D</b>Thrust · Strafe</span><span><b>Space · Ctrl</b>Rise · Descend</span>
-        <span><b>Drag</b>Look · Steer in manual</span><span><b>Arrows</b>Pitch · Yaw</span>
-        <span><b>Right drag · F</b>Free look</span><span><b>Q E</b>Roll</span>
-        <span><b>Wheel · − +</b>Thrust setting</span>
+        <span><b>Space</b>Hold to fly forward</span><span><b>↑ ↓</b><em id="pitch-keys">Nose up · Down</em></span>
+        <span><b>← →</b>Turn left · Right</span><span><b>A D</b>Strafe left · Right</span>
+        <span><b>W S</b>Forward · Reverse</span><span><b>I K</b>Rise · Descend</span>
+        <span><b>Q E</b>Roll</span><span><b>− +</b>Thrust setting</span>
       </div>
       <div>
         <span><b>Shift</b>Boost thrust</span><span><b>V</b>Assist · Drift</span>
         <span><b>X</b>Brake</span><span><b>B</b>Take over · Or hold the dial</span>
-        <span><b>R</b>Recenter</span><span><b>Enter · T</b>Type · Speak</span>
+        <span><b>F</b>Look with arrows</span><span><b>R</b>Recenter · Aim at gate</span>
+        <span><b>Enter · T</b>Type · Speak</span>
         <span><b>H</b>Hide displays</span><span><b>M · L</b>Mute · Cabin lights</span>
         <span><b>? · Esc</b>Help · Close</span>
       </div>
     </div>
+    <label class="pitch-option"><input type="checkbox" id="invert-pitch" aria-keyshortcuts="P">Invert pitch <kbd>P</kbd><small id="pitch-help"></small></label>
     <div id="attitudes" role="group" aria-label="Orbital attitude">
       <span>Orbital attitude <kbd>O</kbd></span>
       ${orbitModes.map(mode=>'<button type="button" data-orbit="'+mode+'">'+mode+'</button>').join('')}
@@ -112,15 +114,23 @@ export function panel({f,timing,look,sound,settings,display,route,command,orient
   const el=document.getElementById('panel') as HTMLDialogElement
   const q=<E extends HTMLElement=HTMLElement>(id:string)=>el.querySelector<E>('#'+id)!
   const input=q<HTMLInputElement>('query'),volume=q<HTMLInputElement>('volume')
-  const {prefs}=sound,assistant=companion(f,look,()=>reduce.matches?0:settings.motion)
-  const resetLabel='Reset to '+bodies[active.home].name+' orbit'
-  q('reset').textContent=resetLabel
-  if(!active.solar){
-    el.querySelector<HTMLElement>('.opening')!.textContent='You are flying in an isolated development preview of '+active.name+
-      ' ('+active.classification+'). Press N or touch the middle display. Choose an orbit, review the route and confirm autopilot. Each package revision keeps its own flight.'
-    q<HTMLInputElement>('query').placeholder='Ask about '+active.name+' or plan a flight'
+  const {prefs}=sound
+  let assistant:ReturnType<typeof companion>,resetLabel:string
+  function changeSystem(){
+    assistant=companion(f,look,()=>reduce.matches?0:settings.motion,()=>settings.invertPitch)
+    lastQuestion=''
+    resetLabel='Reset to '+bodies[active.home].name+' orbit'
+    q('reset').textContent=resetLabel
+    const local=active.solar?'Press N for Navigation. Try the Moon and select Earthrise under Pass.':'You’re in '+active.name+' ('+active.classification+'). Press N for local orbits.'
+    el.querySelector<HTMLElement>('.opening')!.textContent=isolated?
+      'Isolated development preview. '+local+' Each package revision keeps its own flight.':
+      matchMedia('(pointer: coarse)').matches?
+      local+' Choose Wormholes, pick an orbit and open the route. Hold Thrust to fly through and release to brake.':
+      'Hold Space to fly. Release to brake in assisted flight. Steer with the arrows. Press N then W to search for a system or object. Press Enter to select and Enter again to open the wormhole.'
+    input.placeholder=active.solar?'Ask about a world or plan a flight':'Ask about '+active.name+' or plan a flight'
   }
   let armed=false,which:Dialog|null=null,lastQuestion='',last=-Infinity
+  changeSystem()
   let dynamic:(()=>void)|undefined
   const local='Local commands  ·  T for on-device speech  ·  Esc to close'
   const pick=q<HTMLSelectElement>('narrator')
@@ -288,6 +298,23 @@ export function panel({f,timing,look,sound,settings,display,route,command,orient
     sound.cue('key');save()
   }
   const motion=q<HTMLInputElement>('motion')
+  const pitch=q<HTMLInputElement>('invert-pitch')
+  function showPitch(){
+    pitch.checked=settings.invertPitch
+    q('pitch-keys').textContent=pitch.checked?'Nose down · Up':'Nose up · Down'
+    q('pitch-help').textContent=pitch.checked?'↓ pulls up, like Saturn Run':'↑ raises the nose'
+  }
+  pitch.onchange=()=>{
+    settings.invertPitch=pitch.checked
+    showPitch();sound.cue('key');save()
+  }
+  // Some browsers skip checkboxes during Tab navigation on macOS.
+  el.addEventListener('keydown',e=>{
+    if(which!=='help'||e.code!=='KeyP'||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
+    e.preventDefault()
+    pitch.focus()
+    pitch.click()
+  })
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   function showMotion(){
     motion.value=String(Math.round(settings.motion*100))
@@ -324,6 +351,7 @@ export function panel({f,timing,look,sound,settings,display,route,command,orient
       button.textContent=orbitLabel(button.dataset.orbit as OrbitMode,f.trip?.body??f.anchor?.body??f.nearest)
     }
     for(const key of modes)q<HTMLInputElement>(key).checked=prefs[key]
+    showPitch()
     refresh()
     if(!el.open)el.showModal()
     if(view==='terminal'){
@@ -350,7 +378,7 @@ export function panel({f,timing,look,sound,settings,display,route,command,orient
   input.onkeydown=e=>{
     if(e.code==='ArrowUp'&&!input.value){e.preventDefault();input.value=lastQuestion}
   }
-  return {show,dismiss,isOpen:()=>which!==null,stop:voice.stop,
+  return {show,dismiss,changeSystem,isOpen:()=>which!==null,stop:voice.stop,
     draw(now:number){
       if(!which||now-last<450)return
       last=now;refresh()

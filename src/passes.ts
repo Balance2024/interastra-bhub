@@ -1,5 +1,5 @@
 import {Vector3 as V,MathUtils as M} from 'three'
-import {active,basis,bodies,center,stellarElevationSine,sunward} from './system.ts'
+import {active,basis,bodies,center,stellarElevationSine,sunward,systemTable} from './system.ts'
 import {horizonPitch} from './pointing.ts'
 
 // Planetographic landmarks are approximate regions, measured north and
@@ -38,8 +38,11 @@ const solarPasses:Pass[][]=[
   [{id:'haze',name:'Polar haze'},{id:'cobalt',name:'Blue limb'}],
   [{id:'vortex',name:'Dark vortex'},{id:'cirrus',name:'High clouds'}]
 ]
-export const passes:Pass[][]=active.solar?solarPasses:bodies.map(b=>
-  b.source!.passes?.map(p=>({id:p.id,name:p.name,region:[p.latitudeDeg,p.longitudeDeg] as [number,number]}))??[])
+export let passes:Pass[][]
+systemTable(()=>{
+  passes=active.solar?solarPasses:bodies.map(b=>
+    b.source!.passes?.map(p=>({id:p.id,name:p.name,region:[p.latitudeDeg,p.longitudeDeg] as [number,number]}))??[])
+})
 export const passFor=(i:number,id?:string)=>passes[i]?.find(p=>p.id===id)
 const rad=Math.PI/180
 const local=(lat:number,lon:number)=>new V().setFromSphericalCoords(1,(90-lat)*rad,(lon+90)*rad)

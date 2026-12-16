@@ -7,9 +7,8 @@ import {parameters} from '../surfaces/parameters.ts'
 // initial planes. This never changes weather, spin, epoch or surface data.
 // The sampler evaluates a few points of the author’s own field. Texture
 // generation stays in the surface workers.
-function coast(i:number,t:number,light:V,east:V){
+function coast(i:number,t:number,light:V,east:V,r:number){
   const b=bodies[i],p=parameters(b.source!)
-  const r=b.radius+b.heights[active.source!.entry.level??b.preferred]
   if(!p.wet||p.height||p.albedo||r>1.7*b.radius||light.lengthSq()===0)return
   const shape=geology(p),sky=p.clouds&&!p.cloudMap?circulation(p):undefined
   const data={elevation:0,roughness:0,pigment:0,weather:0,veil:0}
@@ -54,13 +53,13 @@ function coast(i:number,t:number,light:V,east:V){
   return {radial,tangent}
 }
 
-export function opening(t:number){
-  const i=active.home,b=bodies[i],pole=planeAxis(i,t)
+export function opening(t:number,i=active.home,radius?:number){
+  const b=bodies[i],pole=planeAxis(i,t)
   const light=sunward(i,t)
   const east=pole.clone().cross(light)
   if(east.lengthSq()<1e-6)east.crossVectors(pole,Math.abs(pole.x)<.9?new V(1,0,0):new V(0,1,0))
   east.normalize()
-  const water=coast(i,t,light,east)
+  const water=coast(i,t,light,east,radius??b.radius+b.heights[active.source!.entry.level??b.preferred])
   if(water)return water
   // The diffuse Gaia panorama is still visible far from Hipparcos's
   // neighbourhood. Choose an orbit looking through its richer lanes.

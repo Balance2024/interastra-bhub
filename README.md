@@ -14,6 +14,21 @@ The homepage opens on the exterior of Meridian in Earth orbit or at your saved p
 2. Press **N** or tap the middle display. Pick the Moon, an orbit and a speed ceiling. Check the arrival time and choose **Engage autopilot**.
 3. Press **C** for the ship-relative view, **Enter** for the flight computer, **M** for sound and **?** for the pilot guide. The clock keeps running during flight planning.
 
+## Keyboard flight
+
+Press **Enter** to board and **C** to switch views. Hold **Space** to fly forward and release to brake in assisted flight. **↑/↓** raise and lower the nose, **←/→** turn, and **A/D** strafe. Tap for small corrections, hold for larger turns and release to hold your heading. For Saturn Run pitch, open **?**, press **P** and close the guide with **Esc**. This preference is saved with the flight.
+
+Use **Shift** to boost, **−/+** to adjust thrust, **S** to reverse, **I/K** to rise or descend and **Q/E** to roll. **W** also flies forward. Press **F** to look around with the arrows, then **F** again to steer. Mouse drags move the camera. **V** switches to drift, where releasing thrust keeps momentum. **X** brakes in either mode.
+
+## Fly through a wormhole
+
+1. Press **N** for Navigation and **W** for Wormholes. Type **Calyx** or **black hole**, or press **↓** to browse. Press **Enter** to select. On touch, use **Menu → Worlds → Wormholes** and the magnifying glass.
+2. Check the destination, altitude and optional pass. Use **Shift+Tab** to go back through the fields, **↑/↓** to adjust and **Tab** to return to **Open wormhole**. Press **Enter** to open. The opening follows your original orbit a short distance ahead. You can wait and look through it.
+3. Hold **Space** or the touch **Thrust** button to fly. Release to brake. **R** points the ship at the opening. **C** changes views while you fly. **Esc** closes an unused opening. A miss leaves you in the same system.
+4. Cross the rim to emerge in the chosen orbit. To come home, open **N → Wormholes → Solar System**, choose any available orbit and fly through the new opening. Use **Local** or **System** for ordinary flights within the current system.
+
+Finish an active autopilot course first, or close the chart and press **Brake (X)** to take over and slow down. Opening a wormhole temporarily sets an assisted approach speed. You control the thrust. Normal transit takes about five seconds. Reduced motion uses a shorter dissolve.
+
 With the [timing service](verification/README.md) running, the flight computer shows **Server timing active** for Solar System trips that start in orbit. Once the server confirms the elapsed time, it shows **Travel time verified**. Keep flying if the service is unavailable. Manual flight, courses changed in transit and installed worlds remain local.
 
 Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape touch controls are experimental. A cold Solar System visit loads approximately 26 MB. Automatic rendering targets 30 FPS. The web edition uses smaller textures, the original Meridian hull and synthesized audio. Optional speech depends on device support.
@@ -47,9 +62,9 @@ With a built copy, run `node tools/run/local.mjs --server-only`. Open [the local
 
 ## Worlds and Creator
 
-Choose **Review & install** in the [gallery](https://interastra.online/creator/#worlds), or open the pilot guide with **?** and choose **Worlds → Choose package** to select a local `.interastra` file. Review the author, revision, warnings, credits and terms. Choose **Install world → Development preview → Enter Cockpit**. For a first trip in Still Measure, try Coda in Standard orbit.
+The 15 bundled systems are ready in the cockpit map. For another local `.interastra` file, open the pilot guide with **?** and choose **Worlds → Choose package**. Review the author, revision, warnings, credits and terms. Choose **Install world**, close the library and find it under **N → Wormholes**. For a first trip in Still Measure, try Coda in Standard orbit.
 
-A preview opens in another tab with its own flight. Saves and installed packages live in browser storage for this origin. Export worlds before clearing site data. A matching package revision is required to resume a saved preview. There is no automatic publication or account sync.
+The main flight follows one ship between systems. An unentered opening closes on reload. Reloading before the middle of a crossing resumes the departure side. After handoff the save resumes at the destination. **Development preview** opens a separate tab with its own flight and no wormhole controls. Saves and installed packages live in this browser on this origin. Keep the exact package to resume a flight after removal or replacement. The recovery screen also offers a protected copy of the last Solar System departure if available.
 
 [Download Creator](public/downloads/interastra-creator-v1.0.0-r2.zip) and compare its [SHA-256](public/downloads/creator-r2.sha256) before installing. With Node.js 24 available, extract the entire `interastra-creator` directory under `.agents/skills/` in a new project. Start a fresh Codex session there.
 
@@ -74,13 +89,15 @@ Open the URL Vite prints. Both `/` and `/play/` use the same flight. The homepag
 
 Vite starts a local timing service with a temporary key on loopback. For the standalone Cloudflare Worker, run `npm run build:flight` separately and follow the [service instructions](verification/README.md). No signing key belongs in the static site.
 
-The tests exercise orbital mechanics, speed limits, flight recovery, server timing, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. For a browser smoke test, follow the first flight above, reload in lunar orbit, then open a gallery world and confirm the Solar System flight is unchanged.
+The tests exercise orbital mechanics, speed limits, flight recovery, server timing, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. With the preview running on port 4173 and Playwright Chromium installed, run `node tools/wormholes.mjs 4173 round-trip` for a real-time trip to Calyx and back with reloads. Run `node tools/wormhole-check.mjs 4173 chain` to fly through every bundled system without reloading. These checks use temporary browser profiles and write evidence under `../artifacts/wormholes/`.
+
+Run `node tools/piloting.mjs 4173 crossing` for a keyboard-only round trip. The other checks are `manual` for braking and pitch, `navigation` for a non-default arrival orbit and `interruptions` for focus changes and autopilot. Evidence goes to `../artifacts/controls/`.
 
 ## Scope and roadmap
 
 The Solar System uses JPL-derived states for 2019–2048 and approximations beyond. Gallery systems use simplified orbits. Some are fictional, and even worlds based on observations contain speculative surface features. Weather, drives, lensing and flight assistance are illustrative. This simulator is for entertainment and learning.
 
-The beta ships the flight engine, open world format and Creator. Phase 3 will focus on travelling between installed worlds via the cockpit chart and wormholes. Each world launches separately today.
+Wormholes are fictional. The chart shows the separation of system coordinates in light-years. The crossing changes the ship’s local frame and matches the chosen orbit’s position, attitude and velocity. The same simulation clock runs throughout. The local light-speed cap, gravity and automatic braking still apply. Solar System flight timing verification is separate from a crossing.
 
 ## Licensing
 

@@ -8,7 +8,7 @@ import {Flight,light,bodies} from './flight.ts'
 import {flightControls,flightKeys} from './piloting.ts'
 import {FlightClock,RouteTimer,hasTicket} from './flightTiming.ts'
 import {approachAttitude,framingPass,orbitalAttitude,orbitLabel,orbitModes,type OrbitMode} from './orbitalAttitude.ts'
-import {blockedBy,chase,earthLimb,sight} from './pointing.ts'
+import {blockedBy,chase,earthLimb,exteriorDistance,sight} from './pointing.ts'
 import {active,bindFrame,bodyIndex,center,epoch,inFrame,isolated,session,spokenName,type Level} from './system.ts'
 import {wormholes} from './wormholes/control.ts'
 import {arrival} from './wormholes/course.ts'
@@ -272,7 +272,7 @@ function showDialog(which:Dialog,speak=false){
   if(!v.inside&&which==='terminal')toggle(true)
   dialog.show(which,speak)
 }
-let returning:{start:number,span:number,from:typeof v,resetOutside:boolean,keepDistance:boolean}|undefined
+let returning:{start:number,span:number,from:typeof v,resetOutside:boolean,keepDistance:boolean,progress:number}|undefined
 const motionLevel=()=>reduced.matches?0:f.trip&&earthriseApproach(f.trip)!==undefined?settings.motion*.1:settings.motion
 function orbitAim(){
   if(!f.anchor||watching!==undefined)return
@@ -304,12 +304,25 @@ function framing(){
   }
   return pose
 }
+function holdExterior(){
+  if(v.inside)return
+  // Capture the bearing before the first steering sample, including a tap
+  // between frames. Leave drag, free look and zoom relative to this basis.
+  v.exteriorFrame??=g.attitude.clone()
+  following=false
+  returning=undefined
+}
 function centerView(resetOutside=false,keepDistance=false,durationMs?:number){
   if(v.inside)document.getElementById('returnHint')?.remove()
-  if(resetOutside){following=tracking;if(!keepDistance)customZoom=false}
+  if(resetOutside){
+    following=tracking
+    if(v.inside)v.exteriorFrame=undefined
+    if(!keepDistance)customZoom=false
+  }
   const from={...v,az:Math.atan2(Math.sin(v.az),Math.cos(v.az))}
-  const span=resetOutside&&!v.inside?355+Math.abs(from.az)*159:228+Math.hypot(from.yaw,from.pitch)*126
-  returning={start:performance.now(),span:durationMs??span,from,resetOutside,keepDistance}
+  const turn=Math.max(Math.abs(from.az),v.exteriorFrame?.angleTo(g.attitude)??0)
+  const span=resetOutside&&!v.inside?355+turn*159:228+Math.hypot(from.yaw,from.pitch)*126
+  returning={start:performance.now(),span:durationMs??span,from,resetOutside,keepDistance,progress:0}
   if(reduced.matches)settleView(performance.now(),true)
 }
 function settleView(now:number,finish=false){
@@ -318,13 +331,20 @@ function settleView(now:number,finish=false){
   const a=finish?1:T.MathUtils.smootherstep(now-start,0,span)
   v.yaw=from.yaw*(1-a);v.pitch=from.pitch*(1-a)
   if(resetOutside){
+    // Guidance can turn the ship during recentering. Blend the remaining
+    // angle incrementally to avoid reversing the sweep as it crosses 180°.
+    if(v.exteriorFrame){
+      if(a===1)v.exteriorFrame=undefined
+      else v.exteriorFrame.slerp(g.attitude,(a-returning.progress)/(1-returning.progress))
+      returning.progress=a
+    }
     const approach=portal.active&&!portal.locked
     const aim=approach?{az:.48,bank:.045,elevation:.05,shoulder:1.6}:
       following?framing():{az:0,bank:0,elevation:.18,shoulder:0}
     v.shoulder=T.MathUtils.lerp(from.shoulder,aim.shoulder,a)
     v.az=T.MathUtils.lerp(from.az,aim.az,a);v.bank=T.MathUtils.lerp(from.bank,aim.bank,a)
     v.elevation=T.MathUtils.lerp(from.elevation,aim.elevation,a)
-    if(!keepDistance||!customZoom)v.distance=T.MathUtils.lerp(from.distance,approach?59:following?55:43,a)
+    if(!keepDistance||!customZoom)v.distance=T.MathUtils.lerp(from.distance,exteriorDistance,a)
   }
   if(a===1){returning=undefined;save()}
 }
@@ -389,7 +409,7 @@ function resetFlight(){
   arrivalTurn=false
   departure=undefined;settings.departure=undefined
   watching=undefined;customZoom=following=tracking=wasFlying=announced=free=false
-  returning=undefined;v.yaw=v.pitch=v.shoulder=0;Object.assign(v,boarding(0));v.inside=true
+  returning=undefined;v.exteriorFrame=undefined;v.yaw=v.pitch=v.shoulder=0;Object.assign(v,boarding(0));v.inside=true
   sound.stopVoice();click('start')
   settings.setting=1;settings.hidden=false
   syncView()
@@ -467,14 +487,19 @@ function restore(){
     if(orbitModes.includes(data.orbitMode))settings.orbitMode=data.orbitMode
     arrivalTurn=!!f.trip||!!data.flight.trip||data.arrivalTurn===true
     if(tracking&&f.anchor&&watched!==undefined)watching=watched
-    const {inside,yaw,pitch,az,elevation,distance,bank}=data.view
-    Object.assign(v,{inside,yaw,pitch,az,elevation,distance,bank})
+    const {inside,yaw,pitch,az,elevation,bank}=data.view
     customZoom=data.customZoom===true
+    Object.assign(v,{inside,yaw,pitch,az,elevation,bank,distance:customZoom?data.view.distance:exteriorDistance})
     following=tracking&&data.following===true
     v.shoulder=0
     if(Number.isFinite(data.motion))settings.motion=clamp(data.motion,0,1)
     settings.invertPitch=data.invertPitch===true
+    const frame=data.view.exteriorFrame
     if(following)Object.assign(v,framing())
+    else if(!tracking&&Array.isArray(frame)&&frame.length===4&&frame.every(Number.isFinite)&&Math.abs(Math.hypot(...frame)-1)<.001){
+      v.exteriorFrame=new T.Quaternion().fromArray(frame).normalize()
+      if(Number.isFinite(data.view.shoulder))v.shoulder=clamp(data.view.shoulder,0,1.6)
+    }
     if(manualSpeeds.includes(data.setting))settings.setting=data.setting
     settings.mute=!!data.mute;settings.lights=data.lights===.25?.25:1
     g.display.set(data.quality)
@@ -521,6 +546,9 @@ function returnHint(){
 function toggle(inside=!v.inside,suggest=true){
   g.cut.begin(v.inside,!started)
   v.inside=!started||inside
+  // The opening flyby is a close-up. Pull back for flight during the cut,
+  // before steering can move the nose or engines out of the frame.
+  if(!v.inside&&!customZoom)v.distance=exteriorDistance
   if(!started){
     started=true;click('start')
     sound.speak(firstEarth&&suggest?
@@ -593,6 +621,7 @@ function manual(){
     if(v.inside)centerView()
   }
   departure=undefined;settings.departure=undefined
+  holdExterior()
   if(f.trip||f.anchor||f.stopping){f.takeOver();tracking=false;arrivalTurn=false;watching=undefined;sound.stopVoice();save()}
 }
 function adjust(sign:number){
@@ -921,6 +950,7 @@ function steer(turn:{yaw:number,pitch:number,roll:number}){
   if(f.trip)return
   const yaw=free?0:turn.yaw,pitch=free?0:turn.pitch
   if(turn.roll||yaw||pitch){
+    holdExterior()
     tracking=false
     alignGate=undefined
     g.attitude.multiply(angles(yaw,pitch,turn.roll)).normalize()
@@ -1003,7 +1033,7 @@ function tick(now:number,restoring=false){
     }
   }else if(anchor&&f.anchor&&!portal.active)rotateOrbit(dt)
   if(!tracking)following=false
-  if(!following&&!returning&&!portal.active)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
+  if(!following&&!returning&&!portal.active&&!v.exteriorFrame)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
   if(following&&!returning){
     const target=framing(),a=restoring||dt>4||reduced.matches?1:1-Math.exp(-elapsed*5.3)
     v.shoulder=T.MathUtils.lerp(v.shoulder,1,a)
@@ -1175,12 +1205,11 @@ restore()
 if(started&&home){
   v.inside=false
   v.yaw=v.pitch=0
-  if(active.solar&&f.anchor?.body===active.home&&watching===undefined){
+  if(active.solar&&f.anchor?.body===active.home&&watching===undefined&&!v.exteriorFrame){
     following=false
     Object.assign(v,framing())
     v.az+=.38
     v.elevation=clamp(v.elevation+.06,-1.45,1.45)
-    v.distance=50
   }
 }
 stamp=(epoch+f.t)*1000

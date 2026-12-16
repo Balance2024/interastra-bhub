@@ -29,7 +29,7 @@ import {world,type Scenery} from './world.ts'
 import {wormholeLens,type LensFrame} from './wormholes/lens.ts'
 import {innerGlass} from './laminate.ts'
 import {angles,initialPose} from './attitude.ts'
-import {setExterior} from './pointing.ts'
+import {setExterior,type ExteriorPose} from './pointing.ts'
 export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false){
   const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   render.autoClear=false
@@ -82,7 +82,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
   craft.add(warm,bounce,rim,rim.target,spill,spill.target)
   const attitude=active.solar?initialPose(flight.t).rotation:
     orbitalAttitude(flight.anchor!,flight.t,'Horizon',false,0).rotation
-  const view={inside:false,yaw:0,pitch:0,shoulder:0,...boarding(0)}
+  const view:ExteriorPose & {inside:boolean,yaw:number,pitch:number}={inside:false,yaw:0,pitch:0,shoulder:0,...boarding(0)}
   const maxEdge=Math.min(render.capabilities.maxTextureSize,render.getContext().getParameter(render.getContext().MAX_RENDERBUFFER_SIZE),8192)
   const display=resolution(canvas,maxEdge,(width,height,samples,weatherExtra)=>{
     const aspect=Math.max(1,innerWidth)/Math.max(1,innerHeight)
@@ -163,7 +163,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
         }
         eye.near=.009;eye.fov=59+5.9*(1-T.MathUtils.smoothstep(eye.aspect,1.32,1.704))
       }else{
-        setExterior(eye,view,ratio)
+        setExterior(eye,view,ratio,attitude)
       }
       eye.fov+=motion*((seat?3.8:6.4)*surge-1.23*(departure?.ignition??0))+2.7*crest
       if(link){

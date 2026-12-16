@@ -16,6 +16,8 @@ The homepage opens on the exterior of Meridian in Earth orbit or at your saved p
 
 ## Exterior flight display
 
+When you steer manually outside, the camera follows the ship's position and holds its angle against the stars. Try **Q/E** to roll against Earth's horizon. Drag to orbit the ship, scroll to zoom and press **R** to recenter. Autopilot keeps its guided camera moves.
+
 Press **C** to switch views. Below **Menu**, the exterior display explains the current maneuver. Its bars show relative engine load. The speed and countdown update independently of the text. In orbit the display shows local orbital speed and altitude. **H** hides or restores the readout. Reduced motion shows the whole sentence immediately.
 
 The twin engines glow faintly in orbit. A forward burn produces long blue-white plumes, while coasting leaves a short blue glow. Amber rings and forward-facing jets show braking or reverse thrust. Side jets fire for lateral adjustments.

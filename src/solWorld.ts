@@ -35,8 +35,10 @@ export function rings(){
 async function unpack(file:string){
   const res=await fetch('/maps/'+file+'.gz')
   if(!res.ok||!res.body)throw Error('Surface data unavailable')
-  const stream=res.body.pipeThrough(new DecompressionStream('gzip'))
-  return new Response(stream).arrayBuffer()
+  // When the server sets Content-Encoding, fetch already decoded the map.
+  const payload=await res.arrayBuffer()
+  if(new DataView(payload).getUint16(0)!==0x1f8b)return payload
+  return new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 function weatherVolume(bytes=new ArrayBuffer(4),edge=1){
   if(bytes.byteLength!==edge**3*4)throw Error('Incomplete cloud density field')

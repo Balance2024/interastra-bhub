@@ -99,6 +99,7 @@ varying vec2 st;
 uniform sampler2D globe;
 uniform sampler2D clouds,cityLights;
 uniform vec3 lightAxis,secondAxis;
+uniform vec4 contact;
 uniform float secondLight;
 uniform sampler2D overlay;
 uniform mat3 spin;
@@ -140,6 +141,12 @@ vec3 planet(vec3 local){
     vec3 towns=max(vec3(0.),texture2D(cityLights,uv).rgb-.025);
     color+=towns*vec3(.9,.675,.449)*(1.-smoothstep(-.17,.015,d));
     color+=vec3(.161,.084,.022)*exp(-abs(d)*13.);
+    if(contact.w>0.){
+      float arc=length(local-contact.xyz);
+      float radius=max(.046,contact.w);
+      float edge=1.-smoothstep(.007,.018,abs(arc-radius));
+      color+=vec3(1.56,.35,.04)*(exp(-arc*22.)+.85*edge);
+    }
   }
   if(kind==2)color=texture2D(globe,uv).rgb;
   if(stellar)return (.22*tint+.78*texture2D(globe,uv).rgb)*(1.01-.29*edge);
@@ -215,7 +222,7 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
   terminalCoating(terminal.mesh.material)
   const uniforms={...readout,manual:{value:false},attitude:{value:new T.Matrix3()},travel:{value:new T.Vector3()},globe:{value:textures[active.home]},overlay:{value:nav.texture},
     clouds:weather?.clouds??{value:null},cityLights:weather?.night??{value:null},lightAxis:{value:new T.Vector3()},spin:{value:new T.Matrix3()},
-    secondAxis:{value:new T.Vector3()},secondLight:{value:0},
+    secondAxis:{value:new T.Vector3()},secondLight:{value:0},contact:{value:new T.Vector4(0,0,0,0)},
     stellar:{value:false},compactObject:{value:false},tint:{value:new T.Color()},ringPole:{value:new T.Vector3()},
     ringColor:{value:new T.Color()},ringStrip:{value:null as T.Texture|null},ringLimits:{value:new T.Vector2()},
     belts:{value:belts},figure:{value:new T.Vector3(1,1,1)},angle:{value:0},transfer:{value:false},tilt:{value:obliquity},kind:{value:-1},hidden:{value:0}}
@@ -253,7 +260,15 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
       uniforms.ringColor.value.copy(strip.color)
     }
     uniforms.globe.value=textures[i]
-    uniforms.angle.value=arg
+    // Centre the instrument's globe on this arc of the orbit. The
+    // vehicle marker and Earth rotate together in the new dial frame.
+    const turn=s.impact?arg+1.27:0
+    uniforms.angle.value=arg-turn
+    if(s.impact){
+      const n=s.impact.site.clone().divide(b.figure).normalize()
+      const ring=Math.max(.035,s.impact.wave.w/6371)
+      uniforms.contact.value.set(n.x,n.y,n.z,ring)
+    }else uniforms.contact.value.w=0
     const bodyFrame=frame.quaternion.invert()
     const origin=center(i,f.t),primary=lightSource(origin,f.t,i)
     const secondary=active.lights.find(j=>j!==primary&&j!==i)
@@ -266,11 +281,16 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
     }
     const a=irradiance(primary,uniforms.lightAxis.value),b2=irradiance(secondary,uniforms.secondAxis.value)
     uniforms.secondLight.value=b2?b2/(a+b2):0
-    uniforms.spin.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(bodyFrame.multiply(insertion?dialFrame(insertion):spin)))
+    const dial=insertion?dialFrame(insertion):spin
+    if(turn&&track){
+      const axis=new T.Vector3().fromArray(track.radial).cross(new T.Vector3().fromArray(track.tangent)).normalize()
+      dial.premultiply(new T.Quaternion().setFromAxisAngle(axis,turn))
+    }
+    uniforms.spin.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(bodyFrame.multiply(dial)))
     const range=f.position.distanceTo(origin)
     // Use body-relative velocity close in and the system's reference frame outside.
-    title(m,deep?'Deep space':b.name,!!deep)
-    const status=(trip&&lunarStage(trip,f.t))??f.phase
+    title(m,s.impact?'Impact':deep?'Deep space':b.name,!!deep)
+    const status=s.impact?'Sim':(trip&&lunarStage(trip,f.t))??f.phase
     font(m,status.toUpperCase(),655,146,34,amber,530,'left',true)
     if(track){
       m.fillStyle='#293238'
@@ -282,7 +302,11 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
     const rate=reference?.velocity.length()??f.velocity.clone().sub(motion(i,f.t)).length()
     const compact=s.touchAudio&&innerHeight<520
     const offer=track&&b.id==='sol.earth'&&s.firstFlight
-    if(offer){
+    if(s.impact){
+      font(m,s.impact.phase.toUpperCase(),655,222,32,amber,520,'left',true)
+      font(m,s.impact.time,652,287,63,chalk,520,'left',true)
+      font(m,s.impact.diameter+' km   ·   '+s.impact.speed+' km/s',655,340,35,ice,480,'left',false,445)
+    }else if(offer){
       // A single key on the existing navigation display. Preserve the
       // globe, attitude and map controls, and move live telemetry below it.
       m.fillStyle='#2b2925'
@@ -322,7 +346,7 @@ export function cluster(nav:Screen,terminal:Screen,labels:Screen,textures:T.Text
     for(let k=0;k<5;k++)line(m,38,41+k*10,k%2?103:136,k===1?amber:'#496272',k===1?3:2)
     for(let k=0;k<5;k++)line(m,37,424+k*7,69-k*4,k<2?amber:'#63727e',3)
     if(s.earthrise)font(m,s.earthrise==='verified'?'EARTHRISE  ·  TIME VERIFIED':'EARTHRISE  ·  LUNAR ORBIT',88,448,31,amber,540,'left',true,526)
-    else if(offer)font(m,short(range-b.radius)+'  ·  '+speed(rate),94,448,30,ice,490,'left',true,505)
+    else if(offer||s.impact)font(m,short(range-b.radius)+'  ·  '+speed(rate),94,448,30,ice,490,'left',true,505)
     else if(s.touchAudio)font(m,trip?short(range)+'  range':speed(rate),105,450,31,ice,490,'left',true,495)
     else font(m,clock(f.t)+' Z',105,446,23,'#92a5ae',430,'left',true)
     nav.texture.needsUpdate=true

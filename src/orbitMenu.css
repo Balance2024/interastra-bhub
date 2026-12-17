@@ -8,6 +8,8 @@
   letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 4px #000,0 0 14px #000;transition:opacity .2s
 }
 #switch-view{width:136px;position:relative}
+#flight-tools #watch-impact{color:var(--amber);letter-spacing:.12em}
+#watch-impact::before{content:"";border:5px solid transparent;border-left:8px solid currentColor;border-right:none}
 #switch-view svg{filter:drop-shadow(0 1px 3px #000)}
 #switch-view::after{content:"";position:absolute;right:0;width:1px;height:12px;background:#ffffff59}
 #flight-tools button:hover{opacity:.76}

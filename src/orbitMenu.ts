@@ -15,6 +15,7 @@ interface Controls {
   experiences?:{
     orbit:()=>string|undefined
     available:(id:string)=>boolean
+    impactReady:()=>boolean
     choose:(item:Experience)=>void
   }
 }
@@ -114,7 +115,7 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
     const orbit=activities.orbit()
     for(const {item,row,action} of rows){
       row.hidden=!activities.available(item.body)
-      const localAction=orbit===item.body?item.here:undefined
+      const localAction=(item.key==='impact'?activities.impactReady():orbit===item.body)?item.here:undefined
       action.textContent=localAction??'Open map'
       action.classList.toggle('local',!!localAction)
     }
@@ -154,7 +155,17 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
       showDonate(false)
     }
   }
-  tools.append(camera,trigger)
+  const invitation=document.createElement('button')
+  invitation.id='watch-impact'
+  invitation.type='button'
+  invitation.hidden=true
+  invitation.textContent='Watch impact'
+  invitation.setAttribute('aria-label','Watch asteroid impact simulation with one bright flash')
+  invitation.onclick=()=>{
+    const item=experiences.find(e=>e.key==='impact')
+    if(item&&activities?.impactReady())activities.choose(item)
+  }
+  tools.append(invitation,camera,trigger)
   document.body.append(tools,menu)
 
   camera.onclick=event=>{
@@ -193,6 +204,16 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
   }
   return {
     menu,tools,refreshExperiences,openDonate,
+    inviteImpact(visible:boolean){
+      if(invitation.hidden===visible)invitation.hidden=!visible
+    },
+    openImpact(){
+      const selected=rows.find(({item})=>item.key==='impact')
+      if(!selected||!activities?.available(selected.item.body))return
+      if(!menu.open)trigger.click()
+      showExperiences(true)
+      selected.row.focus()
+    },
     localGames(solar:boolean){browse.hidden=!activities||!solar},
     update(started:boolean,inside:boolean){
       camera.hidden=!started

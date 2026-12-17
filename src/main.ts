@@ -19,7 +19,7 @@ import {boarding} from './boarding.ts'
 import {driveState} from './driveState.ts'
 import {exteriorReadout} from './exteriorReadout.ts'
 import {seatResponse} from './seat.ts'
-import {earthriseApproach,lunarStage} from './navigation.ts'
+import {earthriseApproach,firstOrbit,lunarStage} from './navigation.ts'
 import {departureCourse,lastLook} from './departure.ts'
 import {driftFrame} from './passage.ts'
 import {narrate} from './narration.ts'
@@ -30,6 +30,8 @@ import {duration,speed} from './format.ts'
 import {audio,secondsSpoken,type Cue} from './sound.ts'
 import {panel,type Dialog} from './panel.ts'
 import {earthrise,invitation} from './experiences.ts'
+import {canWatch} from './impact/event.ts'
+import type {Impact} from './impact/show.ts'
 import {orbitMenu} from './orbitMenu.ts'
 import {gameOrbit,type GameOrbit} from './orbitAccess.ts'
 import type {Instruction} from './companion.ts'
@@ -86,7 +88,15 @@ let firstEarth=false
 try{firstEarth=active.solar&&!localStorage.getItem(storageKey)}catch{/* Unknown save, load all maps. */}
 performance.mark('flight.build')
 metrics.phase('build')
-const f=new Flight(clock.now()/1000-epoch),g=graphics(canvas,f,firstEarth),v=g.view
+// Start over Earth at the impact viewing altitude. Resuming an existing
+// flight still restores its own orbit or transfer.
+function newFlight(){
+  const t=clock.now()/1000-epoch
+  const orbit=firstOrbit(t)
+  if(active.solar)orbit.radius=bodies[orbit.body].radius+1000
+  return new Flight(t,orbit)
+}
+const f=newFlight(),g=graphics(canvas,f,firstEarth),v=g.view
 let openingReady=false
 if('opening' in g.space){
   const openingSpace=g.space
@@ -128,6 +138,13 @@ function firstSuggestion(){
     !portal.active&&!nav.isOpen()&&!dialog.isOpen()&&!controls.menu.open&&!document.hidden
 }
 let trackingShot=true,following=false,customZoom=false,watching:number|undefined
+let impact:Impact|undefined
+let impactRequest=false,impactTrip:Flight['trip']=null
+let inviteUntil=-Infinity
+let loadingImpact:symbol|undefined
+// Keep the pilot's normal bearing advancing in the orbit while the bow
+// follows a simulation. The temporary focus must never enter the save.
+let beforeImpact:{view:typeof v,attitude:T.Quaternion,hidden:boolean,free:boolean}|undefined
 let lastSaved=0,stamp=clock.now(),since=performance.now(),noticeTimer=0
 const sound=audio(v,handheld.matches)
 settings.meter=sound.spectrum
@@ -188,6 +205,8 @@ const portal=wormholes(f,g.attitude,g.render,{
 })
 function buildChart(reuse?:T.WebGLRenderer){
   return navigation(f,g.space.tex,(engaged,origin)=>{
+    if(engaged)impactTrip=impactRequest&&f.trip?.body===active.home?f.trip:null
+    impactRequest=false
     resetKeys()
     if(!engaged)sound.cue('close')
     if(engaged){
@@ -269,6 +288,7 @@ function changeSystem(exit:Exit){
 }
 function click(which:Cue='key'){sound.activate();sound.cue(which)}
 function showDialog(which:Dialog,speak=false){
+  endImpact()
   if(!v.inside&&which==='terminal')toggle(true)
   dialog.show(which,speak)
 }
@@ -351,6 +371,11 @@ function settleView(now:number,finish=false){
 function recenter(){
   keys.releaseArrows()
   free=false
+  if(impact){
+    v.az=v.elevation=v.yaw=v.pitch=0
+    v.distance=105
+    return
+  }
   if(portal.active){
     alignGate=portal.face()
     centerView(true)
@@ -362,6 +387,7 @@ function recenter(){
   save()
 }
 function orient(mode:OrbitMode){
+  endImpact()
   portal.end()
   settings.orbitMode=mode
   click('switch')
@@ -404,7 +430,7 @@ function resetFlight(){
   started=true;trackingShot=false
   timer.clear()
   if(f.trip)metrics.cancel('reset')
-  const fresh=new Flight(clock.now()/1000-epoch)
+  const fresh=newFlight()
   f.restore(fresh.save(),0);stamp=(epoch+f.t)*1000
   arrivalTurn=false
   departure=undefined;settings.departure=undefined
@@ -439,7 +465,8 @@ function resetKeys(){
 function save(){
   if(!started||!canSave||!pilot.check())return
   try{
-    const data={flight:f.save(),timing:timer.save,attitude:g.attitude.toArray(),view:v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
+    const data={flight:f.save(),timing:timer.save,attitude:(beforeImpact?.attitude??g.attitude).toArray(),view:beforeImpact?.view??v,tracking,following,orbitMode:settings.orbitMode,arrivalTurn,customZoom,announced,
+      arrivalExperience:(f.trip&&impactTrip===f.trip||f.t<inviteUntil&&canWatch(f))?'impact':undefined,
       watching:tracking&&f.anchor&&watching!==undefined?(active.solar?watching:bodies[watching].id):undefined,
       preview:isolated&&session?{name:active.name,version:session.world.version}:undefined,
       source:!isolated?session?.channel:undefined,
@@ -518,6 +545,12 @@ function restore(){
     message((data.flight.ephemeris===undefined&&f.trip?'Course updated for JPL positions':'Flight restored')+'  ·  '+f.phase)
     if(offline)clock.useSavedTime(f.t)
     if(active.solar)timer.restore(data.timing)
+    // Only the invitation can cross a reload. It never changes a
+    // destination, bypasses a receipt or resumes the flash on its own.
+    if(active.solar&&data.arrivalExperience==='impact'){
+      if(f.trip?.body===active.home)impactTrip=f.trip
+      else if(f.anchor&&canWatch(f))inviteUntil=f.anchor.start+35
+    }
   }catch{
     unreadableSave=raw;canSave=false
     get('save-problem').hidden=false
@@ -545,13 +578,13 @@ function returnHint(){
 }
 function toggle(inside=!v.inside,suggest=true){
   g.cut.begin(v.inside,!started)
-  v.inside=!started||inside
+  v.inside=inside
   // The opening flyby is a close-up. Pull back for flight during the cut,
   // before steering can move the nose or engines out of the frame.
-  if(!v.inside&&!customZoom)v.distance=exteriorDistance
+  if(!v.inside&&!customZoom&&!impact)v.distance=exteriorDistance
   if(!started){
     started=true;click('start')
-    sound.speak(firstEarth&&suggest?
+    if(inside)sound.speak(firstEarth&&suggest?
       'Welcome aboard. Your first flight is on the navigation display.':'Welcome aboard. All systems ready.')
   }else if(v.inside)click('switch')
   sound.update(f,settings.power??0,settings.mute,settings.departure)
@@ -575,6 +608,7 @@ function openMap(){
   chart()
 }
 function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:string){
+  endImpact()
   dismissIntro()
   if(!v.inside||!started)toggle(true,false)
   dialog.dismiss();click('open')
@@ -584,16 +618,73 @@ function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:strin
   metrics.map()
   if(target!==undefined)metrics.target(active.solar?bodies[target].name:undefined)
 }
+function endImpact(){
+  if(!loadingImpact&&!beforeImpact)return
+  loadingImpact=undefined
+  sound.observe(false)
+  impact?.dispose()
+  impact=undefined
+  if(!beforeImpact)return
+  settings.hidden=beforeImpact.hidden
+  settings.impact=undefined
+  const inside=v.inside
+  Object.assign(v,beforeImpact.view,{inside})
+  g.attitude.copy(beforeImpact.attitude)
+  free=beforeImpact.free
+  beforeImpact=undefined
+  returning=undefined
+  resetKeys()
+  save()
+}
+async function beginImpact(){
+  if(!canWatch(f)||!('weatherLayers' in g.space)||interrupted||!pilot.check())return
+  inviteUntil=-Infinity
+  const request=loadingImpact=Symbol()
+  dismissIntro()
+  if(!started)toggle(false,false)
+  resetKeys()
+  portal.end()
+  sound.stopVoice()
+  message('')
+  sound.observe(true)
+  try{
+    const {watchImpact}=await import('./impact/show.ts')
+    if(request!==loadingImpact)return
+    if(interrupted||!pilot.check()||!canWatch(f)||nav.isOpen()||dialog.isOpen()||controls.menu.open)return endImpact()
+    settleView(performance.now(),true)
+    beforeImpact??={view:{...v},attitude:g.attitude.clone(),hidden:settings.hidden,free}
+    trackingShot=free=settings.hidden=false
+    v.exteriorFrame=undefined
+    v.az=v.elevation=v.bank=v.yaw=v.pitch=v.shoulder=0
+    v.distance=105
+    if(impact)impact.replay()
+    else impact=watchImpact(f,g.render,g.attitude,g.space.weatherLayers,{
+      leave:endImpact,again:()=>void beginImpact(),mute:()=>action('mute'),score:sound.prefs.music
+    })
+    loadingImpact=undefined
+  }catch(e){
+    if(request!==loadingImpact)return
+    endImpact()
+    message('Impact simulation unavailable. Check the local game files.',4800)
+    console.warn(e)
+  }
+}
 const controls=orbitMenu({
-  release:resetKeys,
+  release:()=>{endImpact();resetKeys()},
   switchView:()=>toggle(),
   exterior:()=>{if(v.inside)toggle(false)},
   worlds:()=>chart(),
   experiences:!isolated?{
     orbit:currentOrbit,
+    impactReady:()=>canWatch(f),
     available:id=>active.solar&&active.index.has(id),
     choose(item){
       if(!active.solar||!active.index.has(item.body))return
+      if(item.key==='impact'){
+        if(canWatch(f))return void beginImpact()
+        impactRequest=true
+        return chart(bodyIndex(item.body),undefined,item.level,false,item.pass)
+      }
       if(item.key===earthrise.key)metrics.earthrise('preview')
       // Preview only. In-orbit game access still checks the real saved flight.
       if(!item.here||currentOrbit()!==item.body){
@@ -606,12 +697,20 @@ const controls=orbitMenu({
     }
   }:undefined
 })
+function impactLink(){
+  if(!home||location.hash!=='#impact'||!ready||!active.solar||isolated||interrupted)return
+  if(nav.isOpen()||dialog.isOpen()||portal.active||impact||loadingImpact)return
+  controls.openImpact()
+  history.replaceState(history.state,'',location.pathname+location.search)
+}
 const readout=exteriorReadout(controls.tools)
 function syncView(){
   enter.hidden=started
   controls.update(started,v.inside)
 }
 function manual(){
+  endImpact()
+  impactTrip=null
   dismissIntro()
   timer.clear()
   if(f.trip){
@@ -671,6 +770,7 @@ function action(name:Action){
 const takeoverMs=750
 function gesture(hot:Action|null,button:number,touch:boolean){
   if(!v.inside)return 'orbit'
+  if(impact)return 'look'
   if(f.trip||free||button===2||hot==='map')return 'look'
   if(hot==='throttle'||hot==='stick'&&touch)return hot
   if(hot)return 'key'
@@ -736,9 +836,10 @@ canvas.onpointermove=e=>{
     drag.sx=clamp((e.clientX-drag.x)/span,-1,1)
     drag.sy=clamp((e.clientY-drag.y)/span,-1,1)
   }else if(drag.mode==='orbit'){
-    following=false
-    v.az-=dx*.005
-    v.elevation=clamp(v.elevation+dy*.005,-1.49,1.49)
+    if(!impact)following=false
+    const gain=.005*(impact?Math.min(1,g.eye.fov/42):1)
+    v.az-=dx*gain
+    v.elevation=clamp(v.elevation+dy*gain,-1.49,1.49)
   }else if(drag.mode==='look'){
     const gain=e.pointerType==='touch'?Math.PI/Math.min(innerWidth*1.12,660):.0045
     const yaw=v.yaw+dx*gain
@@ -758,7 +859,11 @@ canvas.onpointerup=e=>{
     if(drag.hold){
       updateHold()
       if(drag)locked()
-    }else if(drag.hot)action(drag.hot)
+    }else if(drag.hot){
+      const control=drag.hot
+      if((impact||loadingImpact)&&!['mute','light','view'].includes(control))endImpact()
+      action(control)
+    }
     else if(away()&&(!drag.viewTap||e.pointerType==='touch'))centerView()
     else if(drag.viewTap&&performance.now()-drag.start<550)toggle()
   }
@@ -773,7 +878,8 @@ let wheel=0
 canvas.addEventListener('wheel',e=>{
   e.preventDefault()
   if(portal.locked||nav.isOpen()||dialog.isOpen())return
-  if(!v.inside){customZoom=true;trackingShot=false;returning=undefined;v.distance=clamp(v.distance*Math.exp(e.deltaY*.001),23,115);save();return}
+  if(!v.inside){if(!impact)customZoom=true;trackingShot=false;returning=undefined;v.distance=clamp(v.distance*Math.exp(e.deltaY*.001),impact?66:23,impact?148:115);save();return}
+  if(impact)return
   wheel+=e.deltaY
   if(Math.abs(wheel)>=26){adjust(-Math.sign(wheel));wheel=0}
 },{passive:false})
@@ -820,6 +926,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.target instanceof Node&&portal.guide.contains(e.target)&&['Enter','Space'].includes(e.code))return
   if(e.target instanceof Node&&controls.tools.contains(e.target)&&['Enter','Space'].includes(e.code))return
+  if(e.target instanceof Element&&e.target.closest('#impact button')&&['Enter','Space'].includes(e.code))return
   if(e.target===g.beacon.moon&&['Space','Enter'].includes(e.code))return
   if(e.target===g.beacon.link){
     if(e.code==='Enter')return
@@ -834,6 +941,12 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return
   const k=e.code
+  if(impact||loadingImpact){
+    if(k==='Escape'){e.preventDefault();endImpact();return}
+    if(k==='KeyR'){recenter();return}
+    const steer=flightKeys.has(k)&&!(free&&k.startsWith('Arrow'))&&!k.startsWith('Shift')
+    if(steer||k==='KeyO'||k==='KeyB'||k==='KeyX'||k==='KeyV')endImpact()
+  }
   if(portal.active&&k==='Escape'){portal.end('Wormhole closed');return}
   if(k==='KeyN'){e.preventDefault();openMap();return}
   if(k==='KeyH'){settings.hidden=!settings.hidden;sessionTag.hidden=active.solar||settings.hidden;notice.textContent='';return}
@@ -880,10 +993,12 @@ document.addEventListener('visibilitychange',()=>{
   }
 })
 const lifetime=new AbortController()
+window.addEventListener('hashchange',impactLink,{signal:lifetime.signal})
 window.addEventListener('pagehide',e=>{
   save()
   if(e.persisted)return
   interrupted=true
+  endImpact()
   portal.end()
   // Do not run graphics recovery for deliberately released contexts.
   lifetime.abort()
@@ -942,7 +1057,7 @@ function steer(turn:{yaw:number,pitch:number,roll:number}){
       v.yaw=T.MathUtils.euclideanModulo(v.yaw+turn.yaw*2+Math.PI,2*Math.PI)-Math.PI
       v.pitch=clamp(v.pitch+turn.pitch*2,-.86,.99)
     }else{
-      following=false
+      if(!impact)following=false
       v.az+=turn.yaw*2
       v.elevation=clamp(v.elevation+turn.pitch*2,-1.49,1.49)
     }
@@ -1020,6 +1135,7 @@ function tick(now:number,restoring=false){
   if(!tracking||!f.anchor)watching=undefined
   settings.aligned=tracking&&watching===undefined
   settings.computer=watching!==undefined?'Facing '+bodies[watching].name+'   ·   R':undefined
+  if(beforeImpact)g.attitude.copy(beforeImpact.attitude)
   if(tracking){
     if(restoring||dt>4)g.attitude.copy(guidance())
     else{
@@ -1032,9 +1148,11 @@ function tick(now:number,restoring=false){
       g.attitude.slerp(direction,Math.min(blend,elapsed*rate/Math.max(error,1e-6)))
     }
   }else if(anchor&&f.anchor&&!portal.active)rotateOrbit(dt)
+  if(beforeImpact)beforeImpact.attitude.copy(g.attitude)
+  if(impact&&!impact.update(g.attitude,settings.hidden,v.inside,motionLevel()))endImpact()
   if(!tracking)following=false
   if(!following&&!returning&&!portal.active&&!v.exteriorFrame)v.shoulder=T.MathUtils.damp(v.shoulder,0,6.5,elapsed)
-  if(following&&!returning){
+  if(!impact&&following&&!returning){
     const target=framing(),a=restoring||dt>4||reduced.matches?1:1-Math.exp(-elapsed*5.3)
     v.shoulder=T.MathUtils.lerp(v.shoulder,1,a)
     v.az=T.MathUtils.lerp(v.az,target.az,a)
@@ -1054,6 +1172,8 @@ function tick(now:number,restoring=false){
     }
   }
   if(wasFlying&&!f.trip&&f.anchor){
+    const impactArrival=impactTrip?.destination===f.anchor&&canWatch(f)
+    impactTrip=null
     const rise=active.solar&&f.anchor===destination&&f.anchor.pass===earthrise.pass
     if(rise)metrics.earthrise('arrived')
     if(!restoring&&dt<3&&!document.hidden){
@@ -1063,6 +1183,7 @@ function tick(now:number,restoring=false){
       sound.speak(bodies[i].id==='sol.moon'?'Lunar orbit established.':bodies[i].id==='sol.earth'?'Earth orbit established. Welcome home.':
         bodies[i].id==='sol.sun'?'Solar orbit established.':bodies[i].name+' orbit established.')
     }
+    if(impactArrival)inviteUntil=f.anchor.start+35
     if(rise&&!restoring)message('')
     else message(bodies[f.anchor.body].name+'  ·  Orbit established  ·  '+orbitLabel(settings.orbitMode,f.anchor.body)+'  [O]')
   }
@@ -1096,6 +1217,7 @@ function frame(now:number){
   const drive=Math.max(Math.abs(settings.lever)*.76,seat.load,(d?.ignition??0)*.83,d?.burn??0)
   settings.power=drive
   sound.update(f,drive,settings.mute,d)
+  impact?.listen(sound.simulation,settings.mute||!sound.prefs.level)
   settings.touchAudio=handheld.matches?sound.state():undefined
   dialog.draw(now)
   // Never interrupt the windshield or put a tutorial over the controls.
@@ -1110,10 +1232,12 @@ function frame(now:number){
     }else dismissIntro()
   }
   settings.earthrise=duringEarthrise()?(timer.travelVerified?'verified':'orbit'):undefined
+  settings.impact=impact?.sample
   g.cabin.update(settings,now,g.attitude)
   const planning=nav.isOpen()
+  controls.inviteImpact(f.t<inviteUntil&&!settings.hidden&&!portal.active&&canWatch(f))
   const engines=driveState(f,driveInput,keys.boost,settings.setting,seat.load)
-  readout(f,engines,now,!v.inside&&!g.cut.active&&!settings.hidden&&!planning&&!dialog.isOpen()&&
+  readout(f,engines,now,!impact&&!v.inside&&!g.cut.active&&!settings.hidden&&!planning&&!dialog.isOpen()&&
     !controls.menu.open&&!g.beacon.menu.open&&!portal.locked,!motion)
   g.display.frame(now,document.hidden||g.cut.active||planning||dialog.isOpen(),g.loadClass)
   if(!planning||g.cut.active||now-lastScene>=32){
@@ -1125,7 +1249,7 @@ function frame(now:number){
     const rotation=place&&!settings.earthrise&&!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open&&
       !document.querySelector('#library[open]')&&orbitAim()?.rotation
     const link=portal.draw(!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open,motion,thrusting)
-    g.draw(settings.lights,engines,seat,d,motion,place&&rotation?{place,rotation}:undefined,link)
+    g.draw(settings.lights,engines,seat,d,motion,place&&rotation?{place,rotation}:undefined,link,impact)
   }
   nav.draw(now,seatedOnce)
   if(!ready){
@@ -1136,6 +1260,7 @@ function frame(now:number){
     metrics.ready(resumed)
     flightReady()
     if(home&&location.hash==='#help')showDialog('help')
+    impactLink()
   }
   if(openingReady&&active.solar){
     openingReady=false
@@ -1152,6 +1277,7 @@ function frame(now:number){
 const lost=new Set<HTMLCanvasElement>()
 function interrupt(reason:string,label?:string){
   metrics.pause()
+  endImpact()
   g.beacon.hide()
   g.beacon.menu.close()
   interrupted=true

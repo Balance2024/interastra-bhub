@@ -30,6 +30,7 @@ import {wormholeLens,type LensFrame} from './wormholes/lens.ts'
 import {innerGlass} from './laminate.ts'
 import {angles,initialPose} from './attitude.ts'
 import {setExterior,type ExteriorPose} from './pointing.ts'
+import type {Impact} from './impact/show.ts'
 export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false){
   const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
   render.autoClear=false
@@ -128,7 +129,7 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
     spill.color.set(0xffb779)
     prevInside=null
   }
-  function draw(lights:number,engines:Drive,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:{place:GameOrbit,rotation:T.Quaternion},link?:LensFrame){
+  function draw(lights:number,engines:Drive,response:ReturnType<typeof seatResponse>,departure?:Departure,motion=1,beaconFrame?:{place:GameOrbit,rotation:T.Quaternion},link?:LensFrame,impact?:Impact){
     if(!link)lensEffect.release()
     const pilot=fit.eye,ratio=fit.length/meridian.length
     const surge=departure?.rush??0
@@ -162,8 +163,10 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
           eye.rotateX(motion*(.007*departure.burn+.00049*load*Math.sin(t*39.67)))
         }
         eye.near=.009;eye.fov=59+5.9*(1-T.MathUtils.smoothstep(eye.aspect,1.32,1.704))
+        impact?.seated(eye,fit.deskScale)
       }else{
         setExterior(eye,view,ratio,attitude)
+        impact?.exterior(eye,view,ratio)
       }
       eye.fov+=motion*((seat?3.8:6.4)*surge-1.23*(departure?.ignition??0))+2.7*crest
       if(link){
@@ -190,13 +193,20 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
         craft.environment=seat?interior:exterior
       }
       const c=space.camera
+      if('eyeOffset' in space){
+        space.eyeOffset.copy(eye.position).applyQuaternion(attitude).multiplyScalar(.001)
+        space.weatherField(impact?.field,impact?.sun)
+        if(impact)impact.weather(space.eventSource.value,space.eventTint.value,space.eventWave.value,space.eventTrack.value)
+        else space.eventSource.value.w=space.eventWave.value.w=0
+      }
       c.quaternion.copy(attitude).multiply(eye.quaternion)
       c.fov=eye.fov;c.updateProjectionMatrix()
       const main=lightSource(flight.position,flight.t)
       const source=main===undefined?new T.Vector3(.5,.25,-1):center(main,flight.t).sub(flight.position)
+      if(impact?.sun)source.copy(impact.sun).multiplyScalar(center(active.root,flight.t).length()).sub(flight.position)
       const illumination=(i:number,distance:number)=>directLight(distance/au/Math.sqrt(bodies[i].luminosity/solarPower))
       const irradiance=main===undefined?0:illumination(main,source.length())
-      const visible=space.update(flight,target?.height??canvas.height,seat,lights)*irradiance
+      const visible=space.update(flight,target?.height??canvas.height,seat,lights)*irradiance*(impact?.transmission??1)
       craft.environmentIntensity=seat?.66*lights:.88*(.23+.77*irradiance)
       panes.update(flight,attitude,visible,true)
       cell.light(lights)
@@ -259,6 +269,17 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
         bounce.intensity+=shine*(seat?.83:1.05)
         craft.environmentIntensity*=1-.61*tunnel
       }
+      if(impact){
+        const {position,tint,power}=impact.illuminate(attitude,seat)
+        companion.color.setHex(tint)
+        companion.position.copy(position).multiplyScalar(47*ratio)
+        companion.intensity=power
+        const amount=1-Math.exp(-power*.22)
+        bounce.color.lerp(companion.color,amount)
+        bounce.intensity+=amount*(seat?1.14:2.7)*size*size
+        sun.intensity*=1-.47*amount
+        craft.environmentIntensity*=1-.29*amount
+      }
       const lens=target?secondary:post
       if(target)lens.resize(target.width,target.height)
       const steps=space.cloudSteps.value,extra=space.cloudExtra.value
@@ -270,9 +291,15 @@ export function graphics(canvas:HTMLCanvasElement,flight:Flight,firstEarth=false
         space.cloudSteps.value=weather.steps
         space.cloudExtra.value=weather.extra
       }
+      if(impact&&!target&&display.fullSurvey&&space.cloudSteps.value>=10){
+        space.cloudSteps.value=16
+      }
       lens.composite(craft,eye,seat,hull=>{
         if('prepareClouds' in space)space.prepareClouds(render,c,target,display.cloudPixels,hull)
+        const detail=target||!display.fullSurvey?0:display.mode==='fine'?2:1
+        if(impact&&'eyeOffset' in space)impact.prepare(c,detail,space.eyeOffset)
         space.render(render)
+        impact?.paint(c,detail)
         if(link)lensEffect.paint(link,eye,c,attitude,seat)
       },target,!link)
       space.cloudSteps.value=steps;space.cloudExtra.value=extra

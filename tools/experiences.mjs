@@ -61,8 +61,9 @@ try{
       await tap(list)
       await shot('experiences')
       const rows=p.locator('#experiences>button:visible')
-      assert.equal(await rows.count(),hasBennu?6:5)
-      assert.equal(await p.locator('#experiences .local:visible').count(),0)
+      assert.equal(await rows.count(),hasBennu?7:6)
+      assert.equal(await p.locator('#experiences .local:visible').count(),1)
+      assert.equal(await p.innerText('[data-experience=impact] .local'),'Watch now')
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth))
       for(const button of await p.locator('#experiences button:visible').all()){
         await button.scrollIntoViewIfNeeded()
@@ -93,6 +94,14 @@ try{
         const id=item.body
         await browse()
         await tap('[data-experience="'+item.key+'"]')
+        if(item.key==='impact'){
+          await p.waitForSelector('#impact')
+          assert.equal((await saved()).flight.anchor.body,bodyIndex(id))
+          assert.ok(await p.isHidden('#chart'))
+          await tap('.impact-exit')
+          await p.waitForSelector('#impact',{state:'detached'})
+          continue
+        }
         await p.waitForSelector('#chart.expanded')
         assert.equal(await p.locator('.destination.active').getAttribute('data-id'),id)
         assert.equal(await p.inputValue('#pass'),item.pass||'')

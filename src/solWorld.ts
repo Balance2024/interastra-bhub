@@ -90,6 +90,7 @@ export function world(firstEarth=false){
   const heights=Object.fromEntries(solids.map(i=>[i,terrain(scene,i)]))
 
   const cloudSteps={value:12},cloudExtra={value:0},mist={value:weatherVolume()},motion={value:new T.Vector3()}
+  const neutralMist=mist.value
   const clouds={value:load('clouds.jpg')},night={value:load('2k_earth_nightmap.jpg')}
   const tex=bodies.map((b,i)=>load(b.texture.slice(6),i===0||i===2))
   const time={value:0},storm={value:new V()},weather={value:0}
@@ -105,10 +106,16 @@ export function world(firstEarth=false){
   const stormMap={value:flat as T.Texture},surface={value:flat as T.Texture},detail={value:0}
   const fine=new T.SphereGeometry(1,320,184),coarse=new T.SphereGeometry(1,64,36)
   const terrainSphere=new T.SphereGeometry(1,544,288)
+  const eyeOffset=new V()
+  const eventSource={value:new T.Vector4(0,0,0,0)},eventTint={value:new V()},eventWave={value:new T.Vector4(0,0,0,0)}
+  const eventTrack={value:new V()}
+  let studySun:V|undefined
+  const shadow={silhouettes:{value:flat as T.Texture},caster:{value:new T.Vector4(0,0,0,0)},shadowFrame:{value:new T.Matrix3()}}
+  const weatherLayers={clouds,motion,storm,stormMap,weather,shadow}
   const planets=ids.map(i=>{
     const mesh=new T.Mesh(coarse,new T.ShaderMaterial({
       vertexShader:planetVS,fragmentShader:i===2?solarFS:planetFS,
-      uniforms:{pairCaster:{value:new V()},pairSun:{value:new V()},conjunction:{value:false},phaseLight:{value:0},
+      uniforms:{...shadow,pairCaster:{value:new V()},pairSun:{value:new V()},conjunction:{value:false},phaseLight:{value:0},eventSource,eventTint,eventWave,eventTrack,
         figure:{value:bodies[i].figure},...cities.uniforms,...(heights[i]??heights[1]).uniforms,...coast.uniforms,clouds,night,cloudSteps,cloudExtra,mist,motion,surface:atmosphereDetail(i)?pattern:surface,detail,storm,stormMap,weather,belts:{value:belts},scatter:{value:scatter},tex:{value:tex[i]},sun:{value:new V()},localSun:{value:new V()},
         toLocal:{value:new T.Matrix3()},time,spots:{value:footpoints},kind:{value:i},elevation:{value:flat as T.Texture}}
     }))
@@ -172,6 +179,15 @@ export function world(firstEarth=false){
   let effect=1,rush=0,crest=0
   return {scene,camera,tex,clouds,night,opening,loadRest,cloudSteps,cloudExtra,transmission:sky.transmission,
     ready:(i:number)=>!!tex[i].image?.width,
+    eyeOffset,eventSource,eventTint,eventWave,eventTrack,weatherLayers,
+    weatherField(field?:T.Data3DTexture,daylight?:V){
+      mist.value=field??neutralMist
+      studySun=daylight
+      if(!field){
+        shadow.caster.value.w=0
+        shadow.silhouettes.value=flat
+      }
+    },
     unbind:aurora.unbind,
     render(renderer:T.WebGLRenderer){renderer.render(scene,camera);aurora.composite(renderer,camera)},
     dispose(){
@@ -194,6 +210,9 @@ export function world(firstEarth=false){
     const west=weather.value*.000001782
     motion.value.set(Math.cos(west),Math.sin(west),(weather.value*.000000608)%1)
     const positions=ids.map(i=>center(i,f.t).sub(f.position))
+    const encounter=mist.value!==neutralMist
+    if(encounter)positions[0].sub(eyeOffset)
+    if(studySun)positions[2].copy(studySun).multiplyScalar(center(2,f.t).length()).sub(f.position)
     const distances=positions.map(p=>p.length())
     if(!lunarRequested&&(f.trip?.body===1||distances[1]<24000)){
       void loadLunarHeights().catch(()=>console.warn('Using base lunar surface'))
@@ -201,7 +220,7 @@ export function world(firstEarth=false){
     const spin=Math.abs(f.t-last)>.35
     if(spin)last=f.t
     for(const [i,mesh] of planets.entries()){
-      if(spin)orients[i]=basis(i,f.t)
+      if(spin||encounter&&i===0)orients[i]=basis(i,f.t)
       const rank=distances.reduce((a,d)=>a+Number(d<distances[i]),0)
       const scale=320*(1+rank*3)/distances[i]
       mesh.position.copy(positions[i]).multiplyScalar(scale)
@@ -221,7 +240,7 @@ export function world(firstEarth=false){
         const u=mesh.material.uniforms
         u.pairCaster.value.copy(light.caster)
         u.pairSun.value.copy(light.sun)
-        u.conjunction.value=light.eclipse
+        u.conjunction.value=!studySun&&light.eclipse
         u.phaseLight.value=light.phase
       }
       if(i===2)activity(angular)

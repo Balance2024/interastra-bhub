@@ -1,5 +1,6 @@
 import type {OrbitMode} from './orbitalAttitude.ts'
 import type {Departure} from './departure.ts'
+import type {ImpactSample} from './impact/event.ts'
 import {readout} from './readout.ts'
 import {mobileDeck} from './mobileDeck.ts'
 import type {AudioState} from './sound.ts'
@@ -15,7 +16,7 @@ import {screen as display,cluster,keyLegends,dialLegends,type Weather} from './i
 
 const black=paint(0x16191d,.24,.63),silver=powder(0xc7bfae,.77,.308),soft=powder(0x454343,.25,.451)
 export type Action='view'|'orbit'|'map'|'terminal'|'assist'|'brake'|'takeover'|'slower'|'faster'|'help'|'donate'|'mute'|'throttle'|'light'|'stick'
-export interface PanelState{earthrise?:'orbit'|'verified',firstFlight?:number,takeover?:number,touchAudio?:AudioState,orbitMode:OrbitMode,departure?:Departure,aligned?:boolean,power?:number,meter?:()=>Float32Array|undefined,setting:number,motion:number,invertPitch:boolean,brake?:boolean,mute:boolean,hidden:boolean,lever:number,lights:number,computer?:string,steerX:number,steerY:number}
+export interface PanelState{impact?:ImpactSample,earthrise?:'orbit'|'verified',firstFlight?:number,takeover?:number,touchAudio?:AudioState,orbitMode:OrbitMode,departure?:Departure,aligned?:boolean,power?:number,meter?:()=>Float32Array|undefined,setting:number,motion:number,invertPitch:boolean,brake?:boolean,mute:boolean,hidden:boolean,lever:number,lights:number,computer?:string,steerX:number,steerY:number}
 export function deck(f:Flight,textures:T.Texture[],weather?:Weather){
   const group=new T.Group(),targets:T.Object3D[]=[]
   group.position.copy(pilot)

@@ -7,6 +7,7 @@ import {Vector3 as V} from 'three'
 import {Flight,light,bodies} from './flight.ts'
 import {flightControls,flightKeys} from './piloting.ts'
 import {FlightClock,RouteTimer,hasTicket} from './flightTiming.ts'
+import {isClockOrigin} from './clockWarm.ts'
 import {approachAttitude,framingPass,orbitalAttitude,orbitLabel,orbitModes,type OrbitMode} from './orbitalAttitude.ts'
 import {blockedBy,chase,earthLimb,exteriorDistance,sight} from './pointing.ts'
 import {active,bindFrame,bodyIndex,center,epoch,inFrame,isolated,session,spokenName,type Level} from './system.ts'
@@ -69,8 +70,7 @@ let ownsDeck=false
 const pilot=watch(()=>{
   if(ownsDeck)interrupt('A newer tab has control of this flight.','Resume here')
 },isolated?'interastra.owner.'+active.id+'.'+session!.digest:undefined)
-const clock=new FlightClock(active.solar&&(location.origin==='https://interastra.online'||
-  ['127.0.0.1','localhost','[::1]'].includes(location.hostname)))
+const clock=new FlightClock(active.solar&&isClockOrigin())
 const clockReady=clock.sync()
 const sessionTag=get('session')
 let unreadableSave:string|undefined
@@ -135,7 +135,7 @@ function dismissIntro(){
 }
 function firstSuggestion(){
   return firstEarth&&!resumed&&started&&v.inside&&!settings.hidden&&currentOrbit()==='sol.earth'&&
-    !portal.active&&!nav.isOpen()&&!dialog.isOpen()&&!controls.menu.open&&!document.hidden
+    !portal.active&&!(nav?.isOpen()??false)&&!dialog.isOpen()&&!controls.menu.open&&!document.hidden
 }
 let trackingShot=true,following=false,customZoom=false,watching:number|undefined
 let impact:Impact|undefined
@@ -158,7 +158,7 @@ async function library(){
 }
 get('manage-worlds').onclick=library
 let lastPhase='',wasFlying=false
-const manualSpeeds=[.001,.01,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
+const manualSpeeds=[.001,.002,.005,.01,.02,.05,.1,.5,1,5,10,50,100,500,1000,5000,10000,light*.1,light*.25,light*.5,light]
 const clamp=T.MathUtils.clamp
 let priorSetting:number|undefined
 let alignGate:T.Quaternion|undefined
@@ -198,6 +198,7 @@ const portal=wormholes(f,g.attitude,g.render,{
     alignGate=undefined
     if(priorSetting!==undefined)settings.setting=priorSetting
     priorSetting=undefined
+    localThrottle()
     resetKeys()
     save()
     if(note)message(note+(canSave?'':'  ·  Session only'))
@@ -239,7 +240,15 @@ function buildChart(reuse?:T.WebGLRenderer){
     save()
   },{exterior:()=>toggle(false),toggleSound:()=>action('mute'),audio:sound.state},isolated?undefined:portal.links,reuse)
 }
-let nav=buildChart()
+let nav:ReturnType<typeof buildChart>|undefined
+const boundScreens=new WeakSet<HTMLCanvasElement>()
+function ensureNav(){
+  if(!nav){
+    nav=buildChart()
+    bindContextLoss(get<HTMLCanvasElement>('orrery'),false)
+  }
+  return nav
+}
 function systemLabel(){
   controls.localGames(active.solar)
   if(isolated)return
@@ -263,12 +272,18 @@ function changeSystem(exit:Exit){
     bindFrame(exit.target)
     if(!f.restore(arrived,0))throw Error('Could not confirm exit orbit.')
     g.replaceSpace(exit.space)
-    nav=buildChart(nav.dispose(true))
+    if(nav){
+      nav=buildChart(nav.dispose(true))
+      bindContextLoss(get<HTMLCanvasElement>('orrery'),false)
+    }
   }catch(e){
     bindFrame(previous)
     f.restore(before,0)
     g.replaceSpace(oldSpace)
-    nav=buildChart(nav.dispose(true))
+    if(nav){
+      nav=buildChart(nav.dispose(true))
+      bindContextLoss(get<HTMLCanvasElement>('orrery'),false)
+    }
     throw e
   }
   timer.clear()
@@ -368,6 +383,25 @@ function settleView(now:number,finish=false){
   }
   if(a===1){returning=undefined;save()}
 }
+function nearBennu(){
+  if(!active.solar||f.trip)return false
+  const i=bodyIndex('sol.bennu')
+  return f.position.distanceTo(center(i,f.t))<=bodies[i].captureRadius
+}
+// Keep the previously selected deep-space throttle when leaving Bennu.
+let cruiseSetting:number|undefined
+function localThrottle(){
+  if(portal.active)return
+  if(nearBennu()){
+    if(cruiseSetting===undefined){
+      cruiseSetting=settings.setting
+      settings.setting=Math.min(settings.setting,.01)
+    }
+  }else if(cruiseSetting!==undefined){
+    settings.setting=cruiseSetting
+    cruiseSetting=undefined
+  }
+}
 function recenter(){
   keys.releaseArrows()
   free=false
@@ -382,7 +416,7 @@ function recenter(){
     return
   }
   watching=undefined
-  if(f.trip||f.anchor)tracking=true
+  if(f.trip||f.anchor||f.assist&&nearBennu())tracking=true
   centerView(true)
   save()
 }
@@ -437,7 +471,7 @@ function resetFlight(){
   watching=undefined;customZoom=following=tracking=wasFlying=announced=free=false
   returning=undefined;v.exteriorFrame=undefined;v.yaw=v.pitch=v.shoulder=0;Object.assign(v,boarding(0));v.inside=true
   sound.stopVoice();click('start')
-  settings.setting=1;settings.hidden=false
+  cruiseSetting=undefined;settings.setting=1;settings.hidden=false
   syncView()
   tracking=!active.solar
   g.attitude.copy(tracking?guidance():initialPose(f.t).rotation)
@@ -471,7 +505,7 @@ function save(){
       preview:isolated&&session?{name:active.name,version:session.world.version}:undefined,
       source:!isolated?session?.channel:undefined,
       departurePose:departure&&departure.trip===f.trip?departure.original.toArray():undefined,
-      setting:priorSetting??settings.setting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion,invertPitch:settings.invertPitch}
+      setting:priorSetting??settings.setting,cruiseSetting,mute:settings.mute,lights:settings.lights,audio:sound.prefs,quality:g.display.mode,motion:settings.motion,invertPitch:settings.invertPitch}
     localStorage.setItem(storageKey,JSON.stringify(data))
     lastSaved=clock.now()
   }catch{canSave=false;message('Storage unavailable  ·  Session only',5500)}
@@ -504,7 +538,7 @@ function restore(){
       Math.abs(data.view.yaw)>Math.PI||Math.abs(data.view.az)>1e8||Math.abs(data.view.bank)>Math.PI||
       !Number.isFinite(age)||age< -3||!f.restore(data.flight,Math.max(0,age)))throw Error()
     g.attitude.fromArray(data.attitude).normalize()
-    tracking=!!f.trip||!!data.tracking&&!!f.anchor
+    tracking=!!f.trip||!!data.tracking&&(!!f.anchor||f.assist&&nearBennu())
     const pose=data.departurePose
     if(f.trip&&Array.isArray(pose)&&pose.length===4&&pose.every(Number.isFinite)&&Math.abs(Math.hypot(...pose)-1)<.001){
       departure=departureCourse(f.trip,new T.Quaternion().fromArray(pose))
@@ -528,6 +562,8 @@ function restore(){
       if(Number.isFinite(data.view.shoulder))v.shoulder=clamp(data.view.shoulder,0,1.6)
     }
     if(manualSpeeds.includes(data.setting))settings.setting=data.setting
+    if(manualSpeeds.includes(data.cruiseSetting))cruiseSetting=data.cruiseSetting
+    localThrottle()
     settings.mute=!!data.mute;settings.lights=data.lights===.25?.25:1
     g.display.set(data.quality)
     if(data.audio){
@@ -614,7 +650,7 @@ function chart(target?:number,pct?:number,altitude?:Level,turn=false,pass?:strin
   dialog.dismiss();click('open')
   resetKeys()
   if('loadRest' in g.space)g.space.loadRest()
-  nav.open(target,pct,altitude,turn,pass)
+  ensureNav().open(target,pct,altitude,turn,pass)
   metrics.map()
   if(target!==undefined)metrics.target(active.solar?bodies[target].name:undefined)
 }
@@ -650,7 +686,7 @@ async function beginImpact(){
   try{
     const {watchImpact}=await import('./impact/show.ts')
     if(request!==loadingImpact)return
-    if(interrupted||!pilot.check()||!canWatch(f)||nav.isOpen()||dialog.isOpen()||controls.menu.open)return endImpact()
+    if(interrupted||!pilot.check()||!canWatch(f)||(nav?.isOpen()??false)||dialog.isOpen()||controls.menu.open)return endImpact()
     settleView(performance.now(),true)
     beforeImpact??={view:{...v},attitude:g.attitude.clone(),hidden:settings.hidden,free}
     trackingShot=free=settings.hidden=false
@@ -699,7 +735,7 @@ const controls=orbitMenu({
 })
 function impactLink(){
   if(!home||location.hash!=='#impact'||!ready||!active.solar||isolated||interrupted)return
-  if(nav.isOpen()||dialog.isOpen()||portal.active||impact||loadingImpact)return
+  if((nav?.isOpen()??false)||dialog.isOpen()||portal.active||impact||loadingImpact)return
   controls.openImpact()
   history.replaceState(history.state,'',location.pathname+location.search)
 }
@@ -708,7 +744,7 @@ function syncView(){
   enter.hidden=started
   controls.update(started,v.inside)
 }
-function manual(){
+function manual(translate=false){
   endImpact()
   impactTrip=null
   dismissIntro()
@@ -720,8 +756,9 @@ function manual(){
     if(v.inside)centerView()
   }
   departure=undefined;settings.departure=undefined
-  holdExterior()
-  if(f.trip||f.anchor||f.stopping){f.takeOver();tracking=false;arrivalTurn=false;watching=undefined;sound.stopVoice();save()}
+  if(portal.active||!translate||watching!==undefined||!f.assist||!nearBennu())tracking=false
+  if(!tracking)holdExterior()
+  if(f.trip||f.anchor||f.stopping){f.takeOver();arrivalTurn=false;watching=undefined;sound.stopVoice();save()}
 }
 function adjust(sign:number){
   click('throttle')
@@ -796,7 +833,7 @@ function pick(x:number,y:number):{hot:Action|null,viewTap:boolean}{
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerleave=()=>tooltip()
 canvas.onpointerdown=e=>{
-  if(interrupted||!ready||portal.locked||nav.isOpen()||dialog.isOpen())return
+  if(interrupted||!ready||portal.locked||(nav?.isOpen()??false)||dialog.isOpen())return
   if(e.pointerType==='touch'&&!e.isPrimary){endDrag();return}
   if(drag)return
   tooltip()
@@ -810,7 +847,7 @@ canvas.onpointerdown=e=>{
     moved:false,sx:0,sy:0,viewTap,start:performance.now(),hold,mode:gesture(hot,e.button,e.pointerType==='touch')}
 }
 canvas.onpointermove=e=>{
-  if(portal.locked||nav.isOpen()||dialog.isOpen())return
+  if(portal.locked||(nav?.isOpen()??false)||dialog.isOpen())return
   if(!drag){
     if(e.pointerType==='touch')return
     const {hot,viewTap}=pick(e.clientX,e.clientY)
@@ -877,7 +914,7 @@ canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)endDrag()}
 let wheel=0
 canvas.addEventListener('wheel',e=>{
   e.preventDefault()
-  if(portal.locked||nav.isOpen()||dialog.isOpen())return
+  if(portal.locked||(nav?.isOpen()??false)||dialog.isOpen())return
   if(!v.inside){if(!impact)customZoom=true;trackingShot=false;returning=undefined;v.distance=clamp(v.distance*Math.exp(e.deltaY*.001),impact?66:23,impact?148:115);save();return}
   if(impact)return
   wheel+=e.deltaY
@@ -915,7 +952,7 @@ g.beacon.menu.addEventListener('click',e=>{
   if(!prepareGame('sol.moon'))e.preventDefault()
   g.beacon.menu.close()
 })
-enter.onclick=()=>toggle(true)
+enter.onclick=()=>{enter.hidden=true;toggle(true)}
 const buttons:Record<string,Action>={KeyO:'orbit',KeyB:'takeover',KeyX:'brake',KeyV:'assist',KeyM:'mute',KeyL:'light',Slash:'help',Enter:'terminal',Equal:'faster',Minus:'slower'}
 window.addEventListener('keydown',e=>{
   if(interrupted||!ready||e.metaKey||e.altKey||controls.menu.open||g.beacon.menu.open||document.querySelector('#library[open]'))return
@@ -934,7 +971,7 @@ window.addEventListener('keydown',e=>{
   }
   sound.activate();tooltip()
   if(dialog.isOpen()){if(e.code==='Escape'){e.preventDefault();dialog.dismiss()}return}
-  if(nav.isOpen()){
+  if(nav?.isOpen()){
     if(e.repeat&&['Enter','NumpadEnter'].includes(e.code))e.preventDefault()
     if(!e.repeat||e.code.startsWith('Arrow'))nav.keyboard(e)
     return
@@ -1003,7 +1040,7 @@ window.addEventListener('pagehide',e=>{
   // Do not run graphics recovery for deliberately released contexts.
   lifetime.abort()
   sound.dispose()
-  nav.dispose()
+  nav?.dispose()
   g.dispose()
 })
 function rotateOrbit(dt:number){
@@ -1021,6 +1058,12 @@ function guidance(){
     return orbit.rotation
   }
   if(f.trip)return departure?.rotation(f.t,motionLevel())??approachAttitude(f.trip,f.position,f.t,settings.orbitMode,motionLevel())
+  if(nearBennu()){
+    const up=new V(0,1,0).applyQuaternion(g.attitude)
+    const radial=f.position.clone().sub(center(i,f.t)).normalize()
+    up.projectOnPlane(radial)
+    if(up.lengthSq()>.001)return sight(f.position,i,f.t,undefined,up.normalize())
+  }
   return sight(f.position,i,f.t)
 }
 function updateDeparture(quiet:boolean){
@@ -1036,7 +1079,7 @@ function updateDeparture(quiet:boolean){
     if(now>=departure.finish)departure=undefined
     return
   }
-  if(quiet||document.hidden||f.approaching||dialog.isOpen()||nav.isOpen()||settings.hidden)return
+  if(quiet||document.hidden||f.approaching||dialog.isOpen()||(nav?.isOpen()??false)||settings.hidden)return
   const crossed=(at:number)=>last<at&&at<=now
   if(departure.cruise&&crossed(departure.peak+.58)&&f.phase==='Cruise'){
     const eta=duration(f.remaining)
@@ -1106,7 +1149,7 @@ function tick(now:number,restoring=false){
   driveInput.copy(thrust)
   if(thrust.lengthSq())thrusting=true
   else releaseDrive()
-  if(thrust.lengthSq()&&(f.anchor||f.stopping))manual()
+  if(thrust.lengthSq()&&(f.anchor||f.stopping))manual(true)
   const lever=clamp(-thrust.z,-1,1)
   settings.lever+=(lever-settings.lever)*(1-Math.exp(-elapsed*9))
   const deflection=Math.max(.0001,elapsed*.78)
@@ -1114,7 +1157,15 @@ function tick(now:number,restoring=false){
   settings.steerX=T.MathUtils.damp(settings.steerX,clamp(-yaw/deflection,-1,1),yaw?24:7,elapsed)
   settings.steerY=T.MathUtils.damp(settings.steerY,clamp(-pitch/deflection,-1,1),pitch?24:7,elapsed)
   const power=settings.setting*(keys.boost?5:1)
-  thrust.setLength(Math.min(power,light)).applyQuaternion(g.attitude)
+  // During an assisted survey keep strafing tangential and fore/aft
+  // thrust radial. Steering or taking over explicitly releases the lock.
+  if(tracking&&f.assist&&thrust.lengthSq()&&nearBennu()){
+    const away=f.position.clone().sub(center(f.nearest,f.t)).normalize()
+    const up=new V(0,1,0).applyQuaternion(g.attitude)
+    const right=up.cross(away).normalize()
+    thrust.setLength(Math.min(power,light)).applyMatrix3(new T.Matrix3().setFromMatrix4(
+      new T.Matrix4().makeBasis(right,away.clone().cross(right),away)))
+  }else thrust.setLength(Math.min(power,light)).applyQuaternion(g.attitude)
   const oldPhase=f.phase,anchor=f.anchor
   const stopping=f.stopping
   const destination=f.trip?.destination
@@ -1124,8 +1175,10 @@ function tick(now:number,restoring=false){
   const rising=stage==='Earthrise'&&f.trip&&!restoring&&dt<3&&!document.hidden&&earthLimb(f.position,f.trip.body,f.t)<0
   f.step(dt,thrust)
   if(rising&&f.trip&&earthLimb(f.position,f.trip.body,f.t)>=0)sound.cue('earthrise')
-  portal.step(!!thrust.lengthSq(),!nav.isOpen()&&!dialog.isOpen()&&!document.hidden&&!controls.menu.open&&!restoring,motionLevel())
+  portal.step(!!thrust.lengthSq(),!(nav?.isOpen()??false)&&!dialog.isOpen()&&!document.hidden&&!controls.menu.open&&!restoring,motionLevel())
   if(anchor!==f.anchor)controls.refreshExperiences()
+  localThrottle()
+  if(tracking&&!f.anchor&&!f.trip&&!nearBennu())tracking=false
   timer.poll()
   if(destination&&f.anchor===destination)metrics.arrived(active.solar?bodies[destination.body].name:'Other system')
   updateHold()
@@ -1234,7 +1287,7 @@ function frame(now:number){
   settings.earthrise=duringEarthrise()?(timer.travelVerified?'verified':'orbit'):undefined
   settings.impact=impact?.sample
   g.cabin.update(settings,now,g.attitude)
-  const planning=nav.isOpen()
+  const planning=nav?.isOpen()??false
   controls.inviteImpact(f.t<inviteUntil&&!settings.hidden&&!portal.active&&canWatch(f))
   const engines=driveState(f,driveInput,keys.boost,settings.setting,seat.load)
   readout(f,engines,now,!impact&&!v.inside&&!g.cut.active&&!settings.hidden&&!planning&&!dialog.isOpen()&&
@@ -1251,7 +1304,7 @@ function frame(now:number){
     const link=portal.draw(!settings.hidden&&!planning&&!dialog.isOpen()&&!controls.menu.open,motion,thrusting)
     g.draw(settings.lights,engines,seat,d,motion,place&&rotation?{place,rotation}:undefined,link,impact)
   }
-  nav.draw(now,seatedOnce)
+  nav?.draw(now,seatedOnce)
   if(!ready){
     ready=true
     syncView()
@@ -1261,6 +1314,7 @@ function frame(now:number){
     flightReady()
     if(home&&location.hash==='#help')showDialog('help')
     impactLink()
+    if(!v.inside)window.setTimeout(()=>{if(!interrupted&&!v.inside)g.warmCockpit()},180)
   }
   if(openingReady&&active.solar){
     openingReady=false
@@ -1285,7 +1339,7 @@ function interrupt(reason:string,label?:string){
   resetKeys()
   controls.menu.close()
   if(dialog.isOpen())dialog.dismiss()
-  if(nav.isOpen())nav.close()
+  if(nav?.isOpen())nav.close()
   sound.stopVoice()
   sound.update(f,0,true)
   save()
@@ -1296,17 +1350,19 @@ function failed(e:unknown){
   console.error(e)
   interrupt('The flight view stopped. Restart the flight deck to continue.')
 }
-for(const screen of [canvas,get<HTMLCanvasElement>('orrery')]){
+function bindContextLoss(screen:HTMLCanvasElement,isMain:boolean){
+  if(boundScreens.has(screen))return
+  boundScreens.add(screen)
   screen.addEventListener('webglcontextlost',e=>{
     if(!lost.size)metrics.failure('context')
     e.preventDefault();lost.add(screen)
     interrupt('The graphics connection was interrupted. Waiting for the browser to restore it.')
-    if(screen===canvas)g.releaseBindings()
-    else nav.unbind()
+    if(isMain)g.releaseBindings()
+    else nav?.unbind()
   },{signal:lifetime.signal})
   screen.addEventListener('webglcontextrestored',()=>{
     try{
-      if(screen===canvas)g.recover()
+      if(isMain)g.recover()
       lost.delete(screen)
       if(lost.size||!pilot.check())return
       interrupted=false
@@ -1318,6 +1374,7 @@ for(const screen of [canvas,get<HTMLCanvasElement>('orrery')]){
     }catch(e){failed(e)}
   },{signal:lifetime.signal})
 }
+bindContextLoss(canvas,true)
 function loop(now:number){
   if(!interrupted&&spanReady())try{frame(now)}catch(e){failed(e)}
   requestAnimationFrame(loop)

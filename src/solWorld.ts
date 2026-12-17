@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {Vector3 as V} from 'three'
 import {bodies,center,Flight} from './flight.ts'
-import {ids,basis} from './system.ts'
+import {bennuSurface,unpackSurvey} from './bennuSurface.ts'
+import {ids,basis,bodyIndex} from './system.ts'
 import {planetVS,planetFS,haloFS,ringVS,ringFS} from './planetShaders.ts'
 import {initialPose} from './attitude.ts'
 import {blackMarble} from './blackMarble.ts'
@@ -35,10 +36,7 @@ export function rings(){
 async function unpack(file:string){
   const res=await fetch('/maps/'+file+'.gz')
   if(!res.ok||!res.body)throw Error('Surface data unavailable')
-  // When the server sets Content-Encoding, fetch already decoded the map.
-  const payload=await res.arrayBuffer()
-  if(new DataView(payload).getUint16(0)!==0x1f8b)return payload
-  return new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  return unpackSurvey(res)
 }
 function weatherVolume(bytes=new ArrayBuffer(4),edge=1){
   if(bytes.byteLength!==edge**3*4)throw Error('Incomplete cloud density field')
@@ -105,14 +103,17 @@ export function world(firstEarth=false){
   flat.needsUpdate=true
   const stormMap={value:flat as T.Texture},surface={value:flat as T.Texture},detail={value:0}
   const fine=new T.SphereGeometry(1,320,184),coarse=new T.SphereGeometry(1,64,36)
-  const terrainSphere=new T.SphereGeometry(1,544,288)
-  const eyeOffset=new V()
+  let terrainSphere:T.SphereGeometry|undefined
+  const bennu=bodyIndex('sol.bennu')
+  const asteroid=bennuSurface(bodies[bennu].radius,tex[bennu])
+  scene.add(asteroid.mesh)
+  const eyeOffset=new V(),survey={full:false}
   const eventSource={value:new T.Vector4(0,0,0,0)},eventTint={value:new V()},eventWave={value:new T.Vector4(0,0,0,0)}
   const eventTrack={value:new V()}
   let studySun:V|undefined
   const shadow={silhouettes:{value:flat as T.Texture},caster:{value:new T.Vector4(0,0,0,0)},shadowFrame:{value:new T.Matrix3()}}
   const weatherLayers={clouds,motion,storm,stormMap,weather,shadow}
-  const planets=ids.map(i=>{
+  const planets=Object.fromEntries(ids.filter(i=>i!==bennu).map(i=>{
     const mesh=new T.Mesh(coarse,new T.ShaderMaterial({
       vertexShader:planetVS,fragmentShader:i===2?solarFS:planetFS,
       uniforms:{...shadow,pairCaster:{value:new V()},pairSun:{value:new V()},conjunction:{value:false},phaseLight:{value:0},eventSource,eventTint,eventWave,eventTrack,
@@ -120,8 +121,8 @@ export function world(firstEarth=false){
         toLocal:{value:new T.Matrix3()},time,spots:{value:footpoints},kind:{value:i},elevation:{value:flat as T.Texture}}
     }))
     scene.add(mesh)
-    return mesh
-  })
+    return [i,mesh] as const
+  }))
   // Start only on a lunar flight or near the Moon. The normal colour
   // texture remains usable if the optional height field is unavailable.
   let lunarRequested=false,disposed=false
@@ -179,7 +180,7 @@ export function world(firstEarth=false){
   let effect=1,rush=0,crest=0
   return {scene,camera,tex,clouds,night,opening,loadRest,cloudSteps,cloudExtra,transmission:sky.transmission,
     ready:(i:number)=>!!tex[i].image?.width,
-    eyeOffset,eventSource,eventTint,eventWave,eventTrack,weatherLayers,
+    eyeOffset,survey,eventSource,eventTint,eventWave,eventTrack,weatherLayers,
     weatherField(field?:T.Data3DTexture,daylight?:V){
       mist.value=field??neutralMist
       studySun=daylight
@@ -188,8 +189,8 @@ export function world(firstEarth=false){
         shadow.silhouettes.value=flat
       }
     },
-    unbind:aurora.unbind,
-    render(renderer:T.WebGLRenderer){renderer.render(scene,camera);aurora.composite(renderer,camera)},
+    unbind(){aurora.unbind();asteroid.release()},
+    render(renderer:T.WebGLRenderer){asteroid.shadow(renderer);renderer.render(scene,camera);aurora.composite(renderer,camera)},
     dispose(){
       disposed=true
       const lunar=planets[1].material.uniforms.elevation.value
@@ -197,8 +198,10 @@ export function world(firstEarth=false){
       clearTimeout(timeout);deferred.length=0
       aurora.unbind()
       cities.stop()
+      asteroid.dispose()
       coast.dispose()
       for(const i of solids)heights[i].dispose()
+      fine.dispose();coarse.dispose();terrainSphere?.dispose()
     },
     setEffect:(v:number,surge=0,peak=0)=>{effect=v;rush=surge;crest=peak},update(f:Flight,height:number,seat:boolean,lamps:number){
     const now=performance.now()
@@ -214,12 +217,22 @@ export function world(firstEarth=false){
     if(encounter)positions[0].sub(eyeOffset)
     if(studySun)positions[2].copy(studySun).multiplyScalar(center(2,f.t).length()).sub(f.position)
     const distances=positions.map(p=>p.length())
+    // Flight positions refer to the ship centre. At metre scales we also
+    // need parallax from the actual seat or exterior camera, in kilometres.
+    const delta=positions[bennu]
+    if(f.trip?.body===bennu||delta.length()<200)asteroid.request(survey.full)
+    const direction=delta.clone().sub(eyeOffset)
+    orients[bennu]=basis(bennu,f.t)
+    asteroid.update(direction,320/direction.length(),orients[bennu].quaternion,
+      positions[2].clone().sub(delta).normalize())
     if(!lunarRequested&&(f.trip?.body===1||distances[1]<24000)){
       void loadLunarHeights().catch(()=>console.warn('Using base lunar surface'))
     }
     const spin=Math.abs(f.t-last)>.35
     if(spin)last=f.t
-    for(const [i,mesh] of planets.entries()){
+    for(const i of ids){
+      if(i===bennu)continue
+      const mesh=planets[i]
       if(spin||encounter&&i===0)orients[i]=basis(i,f.t)
       const rank=distances.reduce((a,d)=>a+Number(d<distances[i]),0)
       const scale=320*(1+rank*3)/distances[i]
@@ -227,7 +240,7 @@ export function world(firstEarth=false){
       const angular=bodies[i].radius/distances[i]
       mesh.visible=angular>.0000035
       if(!mesh.visible)continue
-      mesh.geometry=angular>.06?heights[i]?terrainSphere:fine:coarse
+      mesh.geometry=angular>.06?heights[i]?(terrainSphere??=new T.SphereGeometry(1,544,288)):fine:coarse
       mesh.scale.setScalar(bodies[i].radius*scale)
       mesh.quaternion.copy(orients[i].quaternion)
       const {sun,localSun,toLocal}=mesh.material.uniforms

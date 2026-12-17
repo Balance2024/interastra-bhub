@@ -1,6 +1,6 @@
 import {pairShader} from './illumination.ts'
 import {winds} from './atmospheres.ts'
-import {cloudDeck} from './cloudDeck.ts'
+import {cloudDeck,weatherAxes} from './cloudDeck.ts'
 // The planet pass uses calibrated display-referred textures and linear ray
 // directions. It bypasses the local cabin's ACES conversion.
 const terrainPages=`
@@ -141,14 +141,13 @@ const helpers=`
 const float PI=3.14159265;
 float sat(float x){return clamp(x,0.,1.);}
 float square(float x){return x*x;}
-vec2 worldUV(vec3 n){return vec2(.5+atan(-n.z,n.x)/(2.*PI),.5+asin(clamp(n.y,-.999999,.999999))/PI);}
+${weatherAxes}
 vec2 smear(vec2 uv, float factor, float t){
   vec2 p=uv*vec2(factor,factor*.5);
   p.y+=sin(p.x*6.283185+t)*.007;
   p.x+=cos(p.y*5.1-t)*.009;
   return p;
 }
-vec3 tangentEast(vec3 n){return normalize(vec3(n.z,0.,-n.x)+vec3(.0000001,0.,0.));}
 // Relative ground sample spacing, compared with the lunar grid.
 float spacing(){return kind==5?3390./1737.4:kind==3?2440./1737.4:1.;}
 vec4 detailPage(){
@@ -314,6 +313,15 @@ vec3 globe(vec3 n,vec3 l,vec3 v,float mu,float sunCos,vec3 color){
     vec3 blocks=heat*near+vec3(1.,.492,.12)*pow(max(.0,near),3.)*.166;
     lamps=mix(lamps,blocks+.113*lamps+vec3(.17,.075,.01)*max(0.,halo-.03),strength);
   }
+  if(eventWave.w>0.){
+    // Lose the night lights behind the front, under the same broken
+    // cloud layer that fades the illuminated districts at its edge.
+    vec3 ray=l*6371.-eventWave.xyz;
+    float lag=pulse(eventWave,eventTrack,ray/max(.01,length(ray)))-length(ray);
+    float power=1.-smoothstep(-1.,11.,lag+4.6*(chop-.5));
+    lamps*=power;
+    network*=power;
+  }
   vec4 fog=airColumn(l,localEye,mu,sunCos,level,lamps.r);
   float cloud=fog.a;
   float dim=cloudShadow(l,sunCos,level);
@@ -325,8 +333,16 @@ vec3 globe(vec3 n,vec3 l,vec3 v,float mu,float sunCos,vec3 color){
   ground+=highlight*ocean*glint*solar*(.436+.514*day)*(1.-dim*.93);
   // Raking sunrise reflected in the upper air and fragmented on the sea.
   ground+=vec3(1.258,.597,.146)*ocean*trail*solar*(1.-dim*.822)*(1.-.52*day);
+  if(caster.w>0.)ground*=1.-vec3(.82,.78,.68)*sunBlocked(l*6371.,sunCos);
   ground+=lamps*nightfall*(1.+cloud*.26);
   ground+=vec3(.025,.012,.005)*nightfall*network;
+  if(eventSource.w>0.){
+    vec4 source=incident(l*6371.);
+    float reflection=sat(dot(reflect(-source.xyz,l),localEye));
+    float lit=pow(reflection,76.+175.*rough)+pow(reflection,421.)*.87;
+    float scattered=.042+ocean*lit*(.16+.95*contrast+.38*flecks);
+    ground+=source.w*eventTint*(scattered+color*(.43+.54*sat(dot(relief,source.xyz))));
+  }
   vec3 c=ground*(1.-cloud)+fog.rgb;
   float edge=pow(1.-mu,5.426);
   float optical=1.-exp(-.088/(mu+.015));
@@ -352,7 +368,6 @@ varying vec3 E;
 varying vec3 L;
 uniform sampler2D tex;
 uniform sampler2D elevation;
-uniform sampler2D clouds;
 uniform sampler2D night;
 uniform highp sampler2DArray cityAtlas;
 uniform sampler2D cityIndex;
@@ -363,8 +378,6 @@ uniform sampler2D scatter;
 uniform vec3 sun;
 uniform vec3 localSun;
 uniform mat3 toLocal;
-uniform vec3 storm;
-uniform float weather;
 uniform vec3 figure;
 uniform int kind;
 `+terrainPages+helpers+ringBands+earth+winds+pairShader+`

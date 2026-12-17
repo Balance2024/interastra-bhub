@@ -64,6 +64,8 @@ export function changeover(renderer:T.WebGLRenderer,heavySky=()=>false){
       if(!copy||copy.image.width!==canvas.width||copy.image.height!==canvas.height){
         invalidate()
         params.frame.value=copy=new T.FramebufferTexture(canvas.width,canvas.height)
+        copy.format=T.RGBFormat
+        copy.internalFormat='RGB8'
       }
       paint(!inside)
       renderer.copyFramebufferToTexture(copy)

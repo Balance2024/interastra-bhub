@@ -43,9 +43,25 @@ Use a recent desktop browser with WebGL 2 and hardware acceleration. Landscape t
 
 ## Experiences
 
-Open **Menu → Experiences** in the Solar System. Choose **Earthrise**, **Moon games**, **Saturn Run**, **Great Red Spot** or **Northern lights**. **Open map** previews an editable route. Closing it keeps your current course. Only the cockpit map can engage autopilot.
+Open **Menu → Experiences** in the Solar System. Choose **Earthrise**, **Asteroid impact**, **Moon games**, **Saturn Run**, **Great Red Spot** or **Northern lights**. **Open map** previews an editable route. Closing it keeps your current course. Only the cockpit map can engage autopilot.
 
 The suggested Earthrise flight from Earth takes about two and a half minutes at the default speed. The ship holds its initial heading for seven seconds, climbs past Earth and follows the lunar horizon around the far side. Watch the middle of the windshield as Earth rises. The cockpit stays clear for another 20 seconds after orbital insertion. Slower speed settings extend the trip. In lunar orbit, **Choose game** offers Moon Rally and Moonshot. In Saturn orbit, **Play now** launches Saturn Run.
+
+### Asteroid impact
+
+From a settled Earth orbit up to 1,000 km high, choose **Watch now**. From elsewhere, use **Open map**, fly the proposed Earth orbit and select **Watch impact** on arrival. The link `/#impact` opens the experience picker. The simulation has **one bright flash**. Reduced motion softens it and holds a wide exterior lens.
+
+The exterior shot opens on Meridian and Earth. Watch the light on the hull. A 25 km asteroid eclipses the ship, enters from the side and passes behind it. Look across the frame for its shadow moving over the clouds. The lens stays fixed as the rock falls away. About five and a half seconds before contact, the first outer plate comes loose. Most of the rock stays together as the cloud tops rise around it.
+
+The Sun angle is set automatically to show the moving shadow. The Northern lights orbit keeps its orbital lighting so the aurora remains visible.
+
+New Solar System flights start 1,000 km above Earth. The asteroid takes 73 seconds to reach Earth from this orbit. The full sequence runs for 153 seconds. Existing saves retain their own orbit and transfers. From a lower orbit the approach is shorter.
+
+T+0 marks the first piece touching Earth. The main flash and the gradual pullback follow the core’s own landing. Watch the shockwave cross the cloud deck. Meridian stays on its real orbit.
+
+For an uninterrupted shot, use the exterior view, turn on **Score** and press **H**. **C** changes view. Drag to look around, scroll to zoom the exterior lens, **R** recenters and **H** hides the interface. **M** toggles all sound. Use **Replay** for another pass or **Esc** to resume flight. Opening the chart or taking manual control also ends the scene.
+
+The encounter is fictional. The [simulation notes](ASSETS.md#asteroid-impact) explain the assumptions. Your flight time advances normally, and Earth returns to its ordinary appearance when you leave.
 
 ## Games in orbit
 
@@ -106,6 +122,8 @@ Vite starts a local timing service with a temporary key on loopback. For the sta
 The tests exercise orbital mechanics, speed limits, flight recovery, server timing, chart geometry, camera behaviour, rendering budgets, gallery manifests and archive integrity. With the preview running on port 4173 and Playwright Chromium installed, run `node tools/wormholes.mjs 4173 round-trip` for a real-time trip to Calyx and back with reloads. Run `node tools/wormhole-check.mjs 4173 chain` to fly through every bundled system without reloading. These checks use temporary browser profiles and write evidence under `../artifacts/wormholes/`.
 
 Run `node tools/piloting.mjs 4173 crossing` for a keyboard-only round trip. The other checks are `manual` for braking and pitch, `navigation` for a non-default arrival orbit and `interruptions` for focus changes and autopilot. Evidence goes to `../artifacts/controls/`.
+
+With the same preview and browser, run `PORT=4173 node tools/impact-check.mjs live-link-finish` for a complete rendering and restore check. Use `PORT=4173 node tools/impact-flight.mjs` to test camera and sound controls, flying to the Moon and back, and manual takeover. Both use temporary browser profiles. Without `live`, the rendering tool samples selected frames by changing the clock only inside its test page.
 
 ## Scope and roadmap
 

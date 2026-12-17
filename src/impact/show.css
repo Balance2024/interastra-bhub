@@ -1,0 +1,62 @@
+#impact-close {position:fixed;inset:0;background:#000;z-index:18;pointer-events:none}
+#impact {
+  position:fixed;inset:0;z-index:17;pointer-events:none;color:#fff;
+  font:500 11px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  text-transform:uppercase;letter-spacing:.17em;text-shadow:0 1px 5px #000,0 0 16px #000b
+}
+#impact .reading,#impact .impact-keys,#impact .impact-audio {
+  position:absolute;display:flex;align-items:center;gap:15px;
+  left:calc(28px + env(safe-area-inset-left));min-height:44px
+}
+#impact .reading {top:calc(21px + env(safe-area-inset-top))}
+#impact .reading span {color:var(--amber)}
+#impact .reading b {font-weight:500}
+#impact .reading time {letter-spacing:.06em;font:12px/1.1 Menlo,Consolas,monospace}
+#impact .impact-info {
+  position:absolute;opacity:0;bottom:10%;width:100%;text-align:center;
+  text-shadow:0 1px 3px #000e,0 0 8px #000d,0 0 19px #000b
+}
+#impact .impact-info strong {display:block;font-size:clamp(16px,1.48vw,30px);letter-spacing:.29em;font-weight:400;margin-bottom:10px}
+#impact.seat .impact-info{display:none}
+@media(min-width:961px){#impact.seat .reading{display:none}}
+#impact .impact-keys {bottom:calc(14px + env(safe-area-inset-bottom));gap:4px;pointer-events:auto}
+#impact .impact-audio {
+  bottom:calc(14px + env(safe-area-inset-bottom));right:calc(28px + env(safe-area-inset-right));left:auto;
+  gap:6px;pointer-events:auto
+}
+#impact .impact-audio button {min-width:44px}
+#impact .impact-music[aria-pressed=true] {color:var(--amber)}
+#impact .impact-music[aria-pressed=false] svg {opacity:.71}
+#impact .impact-music[aria-pressed=true] ellipse {fill:currentColor}
+#impact .impact-music:disabled {color:#aaa;cursor:default}
+#impact .impact-volume[aria-pressed=true] .off,#impact .impact-volume[aria-pressed=false] .on {display:none}
+#impact button {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font:inherit;letter-spacing:.13em;text-shadow:inherit;text-transform:uppercase;min-height:44px;padding:0 9px
+}
+#impact button:hover {color:var(--amber)}
+#impact button:focus-visible {outline:1px solid var(--amber);outline-offset:1px}
+#impact button svg {width:18px;fill:none;stroke:currentColor;stroke-width:1.4;filter:drop-shadow(0 1px 3px #000)}
+#impact.finale .impact-keys {
+  bottom:calc(6% + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:24px;
+  background:linear-gradient(90deg,transparent,#030608aa 15% 85%,transparent);padding:6px 40px
+}
+#impact.finale .impact-replay {color:var(--amber)}
+body:has(#impact[hidden]) #flight-tools,body:has(#orbit-menu[open]) #impact {display:none}
+body:has(#impact) #flight-tools #switch-view {display:flex}
+@media(max-width:720px){
+  #impact .reading{top:calc(9px + env(safe-area-inset-top));left:12px;gap:9px;letter-spacing:.08em;font-size:10px}
+  #impact .reading b{display:none}
+  #impact .impact-keys{left:8px;bottom:env(safe-area-inset-bottom)}
+  #impact .impact-audio{right:8px;bottom:env(safe-area-inset-bottom)}
+  #impact button{width:44px}
+  #impact:not(.finale) button span{display:none}
+  #impact.finale button{width:auto}
+  #impact.finale .impact-keys{bottom:calc(54px + env(safe-area-inset-bottom))}
+  #impact.finale .impact-audio{right:8px}
+  #impact .impact-info{bottom:16%}
+}
+@media(max-aspect-ratio:1/1) {
+  #impact .impact-info {bottom:max(13%,calc(70px + env(safe-area-inset-bottom)))}
+}
+@media(max-width:460px){body:has(#impact) #flight-tools #switch-view{width:44px}body:has(#impact) #switch-view span{display:none}}

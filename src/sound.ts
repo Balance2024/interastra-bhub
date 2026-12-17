@@ -50,6 +50,10 @@ function mix(ctx:AudioContext,mobile:boolean){
   const meter=ctx.createAnalyser()
   meter.fftSize=4096;meter.smoothingTimeConstant=.69;meter.minDecibels=-89;meter.maxDecibels=-28
   output.connect(meter)
+  // An observation can sonify its own telemetry in either view. Keep
+  // exterior engine noise, spoken reports and cabin effects silent.
+  const simulation=gain(0,ctx.destination)
+  simulation.connect(meter)
   const bins=new Uint8Array(meter.frequencyBinCount)
   const levels=new Float32Array(22)
   const limits=Array.from({length:levels.length+1},(_,i)=>Math.max(i+1,Math.round(34*117**(i/levels.length)*meter.fftSize/ctx.sampleRate)))
@@ -294,7 +298,7 @@ function mix(ctx:AudioContext,mobile:boolean){
       })
     }
   }
-  function update(f:Flight,lever:number,on:boolean,prefs:Preferences,speaking:boolean,departure?:Departure){
+  function update(f:Flight,lever:number,on:boolean,prefs:Preferences,speaking:boolean,departure:Departure|undefined,observing:boolean){
     const t=ctx.currentTime
     if(t-last<.032&&quietBefore===!on)return
     last=t;quietBefore=!on
@@ -324,10 +328,10 @@ function mix(ctx:AudioContext,mobile:boolean){
     const pitch=41.2+7.8*Math.sqrt(v)+7*stress
     for(let j=0;j<5;j++)at(banks[j].frequency,pitch*[1,1.006,2,3,5][j],t,.82)
     const swell=departure?1-.43*Math.max(departure.ignition,departure.burn,departure.rush)+.35*departure.settle:1
-    at(music.gain,prefs.music?.916*duck*swell:0,t,speaking?.11:.75)
-    score(t,on&&prefs.music&&prefs.level>0,departure?.settle??0)
+    at(music.gain,prefs.music&&!observing?.916*duck*swell:0,t,observing?.28:speaking?.11:.75)
+    score(t,on&&!observing&&prefs.music&&prefs.level>0,departure?.settle??0)
   }
-  return {cue,update,spectrum,voice,dispose:()=>{}}
+  return {cue,update,spectrum,voice,simulation,dispose:()=>{}}
 }
 
 export function secondsSpoken(s:number){
@@ -340,10 +344,11 @@ export type AudioState='muted'|'waiting'|'playing'|'failed'
 export function audio(view:{readonly inside:boolean},mobile=false){
   let context:AudioContext|undefined,graph:ReturnType<typeof mix>|undefined
   const prefs={...defaultAudio}
-  let muted=false,failed=false
+  let muted=false,failed=false,observing=false
   // Camera changes never overwrite the pilot's mute or volume settings.
   // System speech bypasses Web Audio, so it needs the same gate as the mix.
   const audible=()=>view.inside&&!muted&&!failed&&prefs.level>0&&!document.hidden
+  const monitoring=()=>observing&&!muted&&!failed&&prefs.level>0&&!document.hidden
   // On mobile WebKit, a running Web Audio graph can be routed as ambient
   // audio. Ask for media playback only for an audible, foreground flight.
   let previousType:string|undefined
@@ -377,7 +382,7 @@ export function audio(view:{readonly inside:boolean},mobile=false){
   }
   function fail(){failed=true;dispose()}
   function activate(){
-    if(!audible())return
+    if(!audible()&&!monitoring())return
     try{
       // A closed or frozen destination cannot play the confirmation tone.
       // Replace it inside a user gesture, never from the animation loop.
@@ -388,7 +393,7 @@ export function audio(view:{readonly inside:boolean},mobile=false){
     }catch{fail()}
   }
   function foreground(){
-    if(!mobile||!context||!audible())return
+    if(!mobile||!context||(!audible()&&!monitoring()))return
     playback(true)
     if(context.state!=='running'&&context.state!=='closed')void context.resume().catch(()=>{})
   }
@@ -411,6 +416,12 @@ export function audio(view:{readonly inside:boolean},mobile=false){
   }
   return {
     prefs,activate,enable,foreground,state,stopVoice,speak,dispose,
+    observe(on:boolean){
+      observing=on
+      if(on)activate()
+      else if(context&&graph)at(graph.simulation.gain,0,context.currentTime,.027)
+    },
+    get simulation(){return monitoring()?graph?.simulation:undefined},
     get reading(){return !!graph?.voice.reading},
     get announcing(){return !!graph?.voice.announcing},
     get canSpeak(){return audible()},
@@ -418,8 +429,11 @@ export function audio(view:{readonly inside:boolean},mobile=false){
     update(f:Flight,lever:number,quiet:boolean,departure?:Departure){
       muted=quiet
       const on=audible()
+      if(context&&graph&&(observing||graph.simulation.gain.value>.00001)){
+        at(graph.simulation.gain,monitoring()?prefs.level:0,context.currentTime,.029)
+      }
       if(mobile&&context){
-        if(!on){
+        if(!on&&!monitoring()){
           playback(false)
           lastTime=-1
         }else if(context.currentTime!==lastTime){
@@ -428,7 +442,7 @@ export function audio(view:{readonly inside:boolean},mobile=false){
         }
       }
       if(!on||graph?.voice.automatic&&!prefs.speech)stopVoice()
-      try{graph?.update(f,lever,on,prefs,graph.voice.active,departure)}catch{fail()}
+      try{graph?.update(f,lever,on,prefs,graph.voice.active,departure,observing)}catch{fail()}
     },
     spectrum(){
       try{return audible()&&context?.state==='running'?graph?.spectrum():undefined}catch{return undefined}
@@ -436,7 +450,7 @@ export function audio(view:{readonly inside:boolean},mobile=false){
     status(){
       if(state()==='failed')return 'Audio unavailable'
       if(muted||prefs.level===0)return 'Muted'
-      if(!view.inside)return 'Cockpit only'
+      if(!view.inside&&!observing)return 'Cockpit only'
       return context?.state==='running'?'Audio on':'Tap or press a key to start sound'
     }
   }

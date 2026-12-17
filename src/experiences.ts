@@ -20,6 +20,15 @@ export const earthrise={
 } as const
 export const experiences=[
   earthrise,
+  {key:'impact',body:'sol.earth',title:'Asteroid impact',level:'standard',here:'Watch now',
+    description:'25 km asteroid · Simulation · One bright flash',
+    icon:`<defs>
+      <radialGradient id="impact-limb" cx=".61" cy="0" r=".8"><stop stop-color="#ffcd8c"/><stop offset=".32" stop-color="#b46e42"/><stop offset="1" stop-color="#5579ad" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path d="M3 46Q23 25 53 38V51H3Z" fill="url(#impact-limb)" stroke="none"/>
+    <path d="M3 46Q23 25 53 38"/><path d="M6 8l15 17m-5-20 12 15M4 15l12 13" opacity=".55"/>
+    <path class="accent" d="M14 12l15 10 2 5-4 3-5-2ZM35 35l2-12m1 12 9-7m-16 6-13-4"/>
+    <circle cx="34" cy="35" r="2.5" fill="#fff3cf" stroke="none"/>`},
   {key:'lunar',body:'sol.moon',title:'Moon games',description:'Moon Rally and Moonshot',here:'Choose game',
     icon:`<circle cx="28" cy="28" r="19"/><path d="M29 9c-13 8-13 30 0 38" opacity=".55"/>
       <circle cx="33" cy="21" r="4.3"/><circle cx="27" cy="34" r="2.6"/><path d="M44 38a5 5 0 0 1 3-9"/>

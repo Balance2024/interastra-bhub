@@ -3,6 +3,11 @@ INTERASTRA    /    MERIDIAN
 Original hull, flight deck, instruments, shaders, navigation, flight
 software and synthesized cabin audio for the public beta.
 
+Asteroid impact
+Original procedural rock, fracture geometry, atmospheric rendering,
+ejecta, instrument sounds and music. Uses the Earth, clouds and stars
+credited here. The encounter and its timeline are fictional.
+
 Saturn Run
 Original Meridian model, procedural ice, shaders, artwork and Web Audio
 effects. Saturn uses the Solar System Scope texture (CC BY 4.0) with

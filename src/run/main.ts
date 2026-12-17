@@ -1,4 +1,6 @@
 import {metrics} from '../analytics.ts'
+import {createSupportDialog} from '../donations.ts'
+import '../supportDialog.css'
 import {speedLimit} from './motion.ts'
 import {Run,step,clamp,daySeed,sector,sectors,survivalTime} from './course.ts'
 import {stage} from './scene.ts'
@@ -199,6 +201,8 @@ function stopReplay(keep=false){
   })
 }
 button('watch').onclick=watch
+const supportDialog=createSupportDialog(()=>metrics.donate('menu'),id=>metrics.donate(id))
+button('support-run').onclick=()=>supportDialog.open()
 button('stop-replay').onclick=()=>stopReplay()
 button('save-clip').onclick=()=>{if(movie)saveClip(movie)}
 button('share-score').onclick=async()=>{

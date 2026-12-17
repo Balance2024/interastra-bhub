@@ -31,6 +31,7 @@ import {duration,speed} from './format.ts'
 import {audio,secondsSpoken,type Cue} from './sound.ts'
 import {panel,type Dialog} from './panel.ts'
 import {earthrise,invitation} from './experiences.ts'
+import {supportPromptSeen} from './donations.ts'
 import {canWatch} from './impact/event.ts'
 import type {Impact} from './impact/show.ts'
 import {orbitMenu} from './orbitMenu.ts'
@@ -695,7 +696,8 @@ async function beginImpact(){
     v.distance=105
     if(impact)impact.replay()
     else impact=watchImpact(f,g.render,g.attitude,g.space.weatherLayers,{
-      leave:endImpact,again:()=>void beginImpact(),mute:()=>action('mute'),score:sound.prefs.music
+      leave:endImpact,again:()=>void beginImpact(),mute:()=>action('mute'),score:sound.prefs.music,
+      support:()=>controls.openDonate()
     })
     loadingImpact=undefined
   }catch(e){
@@ -704,6 +706,15 @@ async function beginImpact(){
     message('Impact simulation unavailable. Check the local game files.',4800)
     console.warn(e)
   }
+}
+let supportTimer=0
+function scheduleSupport(kind:'arrival'|'resume',delay:number){
+  if(supportTimer||supportPromptSeen())return
+  supportTimer=window.setTimeout(()=>{
+    supportTimer=0
+    if(interrupted||isolated||supportPromptSeen()||impact||controls.menu.open||dialog.isOpen()||(nav?.isOpen()??false))return
+    controls.showSupport(kind)
+  },delay)
 }
 const controls=orbitMenu({
   release:()=>{endImpact();resetKeys()},
@@ -1239,6 +1250,9 @@ function tick(now:number,restoring=false){
     if(impactArrival)inviteUntil=f.anchor.start+35
     if(rise&&!restoring)message('')
     else message(bodies[f.anchor.body].name+'  ·  Orbit established  ·  '+orbitLabel(settings.orbitMode,f.anchor.body)+'  [O]')
+    if(!restoring&&!isolated&&!supportPromptSeen()){
+      scheduleSupport('arrival',rise?22000:12000)
+    }
   }
   if(oldPhase!=='Safety brake'&&f.phase==='Safety brake'){message('Safety brake  ·  Stabilizing');sound.cue('alert');if(!restoring&&dt<3)sound.speak('Safety brake engaged.')}
   wasFlying=!!f.trip
@@ -1324,6 +1338,7 @@ function frame(now:number){
   if(started)metrics.frame()
   if(!seatedOnce&&started&&v.inside&&!g.cut.active){
     if(firstEarth&&!resumed&&currentOrbit()==='sol.earth')intro.offer(now)
+    if(resumed&&!isolated&&!supportPromptSeen())scheduleSupport('resume',8000)
     metrics.seated()
     seatedOnce=true;performance.mark('flight.seated')
   }

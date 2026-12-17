@@ -1,0 +1,33 @@
+.support-footnote{
+  display:none;align-items:center;gap:7px;margin-top:18px;padding:4px 0;
+  background:none;border:0;color:#a8b6c4;font:400 13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  letter-spacing:.02em;cursor:pointer;text-align:left;transition:color .18s
+}
+.support-footnote svg{flex:none;color:#ffbf7b}
+.support-footnote u{text-underline-offset:4px;color:#ffd095;text-decoration-color:#ffd09566}
+.support-footnote:hover{color:#fff}
+.support-footnote:hover u{text-decoration-color:#ffd095}
+[data-state="result"] .support-footnote{display:inline-flex}
+
+.interastra-support-dialog{
+  padding:0;border:1px solid #ffffff26;border-radius:14px;background:#081019f2;color:#f3f5f8;
+  width:min(480px,92vw);max-width:none;box-shadow:0 24px 70px #000000b8;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif
+}
+.interastra-support-dialog::backdrop{background:#02060cb8;backdrop-filter:blur(6px)}
+.interastra-support-dialog .isd-card{padding:24px 26px 22px}
+.interastra-support-dialog .isd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #ffffff24}
+.interastra-support-dialog .isd-title{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:600;letter-spacing:.18em;color:#ffbf7b}
+.interastra-support-dialog .isd-close{width:36px;height:36px;border:0;background:none;color:#9eb0be;font-size:24px;line-height:1;cursor:pointer;border-radius:8px}
+.interastra-support-dialog .isd-close:hover{color:#fff;background:#ffffff12}
+.interastra-support-dialog .isd-summary{margin:16px 0 8px;color:#d6e0e8;font-size:14.5px;line-height:1.55}
+.interastra-support-dialog .isd-options a{
+  display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;
+  padding:16px 2px;border-bottom:1px solid #ffffff24;color:#fff;text-decoration:none;transition:border-color .18s
+}
+.interastra-support-dialog .isd-options a:hover{border-color:#ffbf7b}
+.interastra-support-dialog .isd-options strong{display:block;font-size:20px;font-weight:500;font-style:normal;letter-spacing:-.02em}
+.interastra-support-dialog .isd-options small{display:block;color:#b4c3d0;font-size:13px;line-height:1.35;margin-top:3px}
+.interastra-support-dialog .isd-action{font-size:12px;letter-spacing:.05em;color:#ffbf7b;white-space:nowrap}
+.interastra-support-dialog .isd-options a svg{color:#ffbf7b}
+.interastra-support-dialog .isd-note{margin:14px 0 0;color:#8fa3b4;font-size:12px;line-height:1.45}

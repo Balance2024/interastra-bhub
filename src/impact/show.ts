@@ -12,6 +12,7 @@ interface Playback {
   leave:()=>void
   again:()=>void
   mute:()=>void
+  support?:()=>void
   score:boolean
 }
 
@@ -46,6 +47,10 @@ export function watchImpact(f:Flight,renderer:WebGLRenderer,mount:Quaternion,lay
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 8a7 7 0 1 1 1.4 6.6M3 3v5h5"/></svg>
         <span>Replay</span>
       </button>
+      <button type="button" title="Support Interastra" aria-label="Support Interastra" class="impact-support">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.2 3.3 10.7a4.3 4.3 0 0 1 6.1-6.1l.6.6.6-.6a4.3 4.3 0 0 1 6.1 6.1Z"/></svg>
+        <span>Support</span>
+      </button>
       <button type="button" title="End simulation (Esc)" aria-label="End simulation" class="impact-exit">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4"/></svg>
         <span>End</span>
@@ -76,6 +81,9 @@ export function watchImpact(f:Flight,renderer:WebGLRenderer,mount:Quaternion,lay
   music.onclick=()=>score(!playback.score)
   label.querySelector<HTMLButtonElement>('.impact-exit')!.onclick=playback.leave
   label.querySelector<HTMLButtonElement>('.impact-replay')!.onclick=playback.again
+  const supportBtn=label.querySelector<HTMLButtonElement>('.impact-support')!
+  if(playback.support)supportBtn.onclick=playback.support
+  else supportBtn.hidden=true
   let motion=1
   let curtain:HTMLElement|undefined
   let tones:ReturnType<typeof resonance>|undefined

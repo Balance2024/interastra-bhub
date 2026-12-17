@@ -13,7 +13,8 @@
 #switch-view svg{filter:drop-shadow(0 1px 3px #000)}
 #switch-view::after{content:"";position:absolute;right:0;width:1px;height:12px;background:#ffffff59}
 #flight-tools button:hover{opacity:.76}
-.orbit-home:has(#startup:not([hidden],.ready),#orbit-menu[open],#panel[open],#library[open],#chart.expanded) :is(#flight-tools,#enter){display:none}
+.orbit-home:has(#startup:not([hidden],.ready),#orbit-menu[open],#panel[open],#library[open],#chart.expanded) :is(#flight-tools,#enter,#support-prompt){display:none}
+.orbit-home:has(#impact) #support-prompt{display:none}
 @media not all and (any-pointer:fine){#flight-tools #switch-view{display:none}}
 .orbit-home #enter{
   bottom:calc(7% + env(safe-area-inset-bottom));padding:12px 7px;background:none;border:0;box-shadow:none;
@@ -49,6 +50,38 @@
   border-top:1px solid #ffffff30;width:100%;color:var(--amber)!important
 }
 #orbit-menu-donate .donate-mark{flex:none;color:var(--amber)}
+#orbit-menu-donate .donate-label{display:flex;flex-direction:column;gap:3px}
+#orbit-menu-donate .donate-label small{font-size:11px;letter-spacing:.08em;text-transform:none;color:#a9bac8;font-weight:400}
+#support-prompt{
+  position:fixed;z-index:18;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:12px;max-width:min(92vw,540px);
+  padding:8px 12px 8px 15px;border-radius:999px;
+  background:#070d14d4;border:1px solid #ffffff24;backdrop-filter:blur(10px);
+  color:#dce6ef;font:400 12.5px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  letter-spacing:.02em;box-shadow:0 8px 28px #00000070;animation:sp-in .35s ease both
+}
+#support-prompt[hidden]{display:none}
+#support-prompt .donate-mark{flex:none;color:var(--amber)}
+#support-prompt .sp-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#support-prompt .sp-cta{
+  flex:none;padding:5px 12px;border-radius:999px;border:1px solid #ffbf7b66;
+  background:#ffbf7b1c;color:var(--amber);font:500 11.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  letter-spacing:.11em;text-transform:uppercase;min-height:30px;transition:background .18s,border-color .18s
+}
+#support-prompt .sp-cta:hover{background:#ffbf7b33;border-color:var(--amber)}
+#support-prompt .sp-close{
+  flex:none;width:28px;height:28px;border-radius:50%;color:#8fa3b4;font-size:18px;line-height:1;
+  display:grid;place-items:center;transition:color .18s
+}
+#support-prompt .sp-close:hover{color:#fff}
+@keyframes sp-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:600px){
+  #support-prompt{
+    bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:366px;
+    border-radius:14px;gap:10px;padding:9px 10px 9px 13px;font-size:12px
+  }
+  #support-prompt .sp-text{flex:1;white-space:normal;line-height:1.3}
+}
 #orbit-menu :focus-visible,#flight-tools :focus-visible,.orbit-home #enter:focus-visible{outline:1px solid #fff;outline-offset:3px}
 #orbit-menu[open]:has(:is(#experiences,#donate):not([hidden])){
   display:flex;flex-direction:column;align-items:flex-end;

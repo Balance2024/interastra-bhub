@@ -1,6 +1,6 @@
 import {metrics} from './analytics.ts'
 import './orbitMenu.css'
-import {donationCopy,donationOptions} from './donations.ts'
+import {donationCopy,donationOptions,markSupportPromptSeen,supportMessages} from './donations.ts'
 import {experiences,type Experience} from './experiences.ts'
 
 const arrow=`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10h16m-7-7 7 7-7 7"/></svg>`
@@ -51,7 +51,7 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
       <button type="button" id="orbit-menu-worlds">WORLDS</button>
       <button type="button" id="orbit-menu-experiences" aria-controls="experiences">EXPERIENCES</button>
       <a href="/creator/">CREATOR</a>
-      <button type="button" id="orbit-menu-donate" aria-controls="donate">${heart}<span>DONATE</span></button>
+      <button type="button" id="orbit-menu-donate" aria-controls="donate">${heart}<span class="donate-label"><span>SUPPORT</span><small>Free &amp; ad-free</small></span></button>
     </nav>
     <section id="experiences" aria-labelledby="experiences-title" hidden>
       <header>
@@ -165,8 +165,27 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
     const item=experiences.find(e=>e.key==='impact')
     if(item&&activities?.impactReady())activities.choose(item)
   }
+  const supportPrompt=document.createElement('aside')
+  supportPrompt.id='support-prompt'
+  supportPrompt.hidden=true
+  supportPrompt.setAttribute('aria-label','Support Interastra')
+  supportPrompt.innerHTML=`
+    ${heart}
+    <span class="sp-text"></span>
+    <button type="button" class="sp-cta">Support</button>
+    <button type="button" class="sp-close" aria-label="Dismiss">×</button>`
+  const supportText=supportPrompt.querySelector<HTMLElement>('.sp-text')!
+  supportPrompt.querySelector<HTMLButtonElement>('.sp-cta')!.onclick=()=>{
+    markSupportPromptSeen()
+    supportPrompt.hidden=true
+    openDonate()
+  }
+  supportPrompt.querySelector<HTMLButtonElement>('.sp-close')!.onclick=()=>{
+    markSupportPromptSeen()
+    supportPrompt.hidden=true
+  }
   tools.append(invitation,camera,trigger)
-  document.body.append(tools,menu)
+  document.body.append(tools,menu,supportPrompt)
 
   camera.onclick=event=>{
     if(event.detail)camera.blur()
@@ -204,6 +223,13 @@ export function orbitMenu({release,switchView,exterior,worlds,experiences:activi
   }
   return {
     menu,tools,refreshExperiences,openDonate,
+    showSupport(kind:'arrival'|'resume'){
+      supportText.textContent=supportMessages[kind]
+      supportPrompt.hidden=false
+    },
+    hideSupport(){
+      supportPrompt.hidden=true
+    },
     inviteImpact(visible:boolean){
       if(invitation.hidden===visible)invitation.hidden=!visible
     },

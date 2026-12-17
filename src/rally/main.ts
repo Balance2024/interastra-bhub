@@ -1,4 +1,6 @@
 import {metrics} from '../analytics.ts'
+import {createSupportDialog} from '../donations.ts'
+import '../supportDialog.css'
 import {AudioBus} from './sound.ts'
 import {Attempt,Replay,finish,advice,lineCue} from './session.ts'
 import {tick,degrees} from './physics.ts'
@@ -248,6 +250,8 @@ function toggleAssist(){
   btn('assist').querySelector('span')!.textContent=manual?'Off':'On'
 }
 btn('assist').onclick=toggleAssist
+const supportDialog=createSupportDialog(()=>metrics.donate('menu'),id=>metrics.donate(id))
+btn('support-run').onclick=()=>supportDialog.open()
 function volume(){
   const b=btn('sound')
   b.hidden=typeof AudioContext==='undefined'

@@ -41,6 +41,9 @@
   bottom:calc(6% + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:24px;
   background:linear-gradient(90deg,transparent,#030608aa 15% 85%,transparent);padding:6px 40px
 }
+#impact .impact-support {display:none}
+#impact.finale .impact-support {display:flex;color:#d6dce3}
+#impact.finale .impact-support:hover {color:var(--amber)}
 #impact.finale .impact-replay {color:var(--amber)}
 body:has(#impact[hidden]) #flight-tools,body:has(#orbit-menu[open]) #impact {display:none}
 body:has(#impact) #flight-tools #switch-view {display:flex}

@@ -1,3 +1,4 @@
+import './balance-hub-worker-paths.ts'
 import {decode,cols,rows} from './reliefGrid.ts'
 
 // Runs on an independent local thread. Only GPU-ready data crosses back.

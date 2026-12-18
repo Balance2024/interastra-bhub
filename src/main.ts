@@ -41,7 +41,7 @@ import type {Action,PanelState} from './deck.ts'
 
 const get=<E extends HTMLElement=HTMLElement>(id:string)=>document.querySelector<E>('#'+id)!
 const canvas=get<HTMLCanvasElement>('space'),enter=get<HTMLButtonElement>('enter'),notice=get('notice')
-const home=location.pathname==='/'||location.pathname==='/index.html'
+const home=((globalThis as any).__bhHome?Boolean((globalThis as any).__bhHome()):(location.pathname==='/'||location.pathname==='/index.html'))
 const tip=document.createElement('div')
 tip.id='tooltip';tip.hidden=true;document.body.append(tip)
 let hover:Action|null=null,tipTimer=0

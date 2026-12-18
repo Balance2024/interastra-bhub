@@ -1,11 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../balance-hub-paths.js"></script>
+  <script src="/sdk/balance-sdk-v1.js"></script>
+  <script src="../balance-hub-bridge.js"></script>
+
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080b0f">
-  <link rel="icon" href="/insignia.svg">
-  <title>Privacy &amp; analytics · Interastra</title>
+  <link rel="icon" href="../insignia.svg">
+  <title>Privacy · Interastra</title>
   <style>
     :root{color-scheme:dark;font:17px/1.6 system-ui,sans-serif;background:#080b0f;color:#bdc9d1}
     body{margin:auto;max-width:40rem;padding:clamp(24px,6vw,68px) 22px}
@@ -19,27 +23,21 @@
   </style>
 </head>
 <body>
-  <nav><a href="/"><img src="/insignia.svg" width="32" height="32" alt="">Interastra</a></nav>
+  <nav><a href="../index.html"><img src="../insignia.svg" width="32" height="32" alt="">Interastra</a></nav>
   <main>
-    <h1>Privacy &amp; analytics</h1>
-    <p>We use optional measurements to see where pilots get stuck, how smoothly the game runs and which destinations people reach. You can fly with analytics off.</p>
+    <h1>Privacy</h1>
+    <p>This Balance Hub edition of Interastra does not use analytics. It does not load Cloudflare Web Analytics and does not send gameplay measurements.</p>
     <section>
-      <output id="state" aria-live="polite">Checking your preference…</output>
-      <button id="choice" disabled>Turn off analytics</button>
+      <output id="state" aria-live="polite">This Balance Hub edition of Interastra does not use analytics.</output>
     </section>
-    <noscript>Analytics require JavaScript. No measurements run with JavaScript disabled.</noscript>
-    <p>Your preference applies to this browser. Reload other Interastra tabs for changes to take full effect. We respect Global Privacy Control and Do Not Track. Clearing site storage also clears your preference.</p>
-    <h2>What we measure</h2>
-    <p><a href="https://www.cloudflare.com/web-analytics/" rel="noreferrer">Cloudflare Web Analytics</a> measures visits, referring sites, pages and load performance on the public site. It does not use analytics cookies or fingerprint visitors.</p>
-    <p>Our private dashboard counts page views, downloads, new and restored flight launches, cockpit and map use, first destination choices, autopilot starts, interruptions and arrivals. It also counts first flight suggestions, Earthrise progress, Experiences menu choices, wormholes, game starts and results, donation panel opens and donation link clicks. The game does not collect payment details. It includes broad traffic sources, country, browser, operating system, device type, startup stages, early exits, error categories, visible playtime and frame counts. Cloudflare Analytics Engine keeps these events for three months.</p>
     <h2>Autopilot timing</h2>
-    <p>Solar System flights use the server clock even when analytics are off. When autopilot starts in orbit, the game sends the departure orbit, destination, selected speed, pass and simulation times so the server can calculate the travel time. The server checks a signed ticket on arrival or reload. It receives no continuous position updates.</p>
+    <p>Solar System flights use the server clock. When autopilot starts in orbit, the game sends the departure orbit, destination, selected speed, pass and simulation times so the server can calculate the travel time. The server checks a signed ticket on arrival or reload. It receives no continuous position updates.</p>
     <p>Your browser keeps the ticket and arrival receipt with your flight. The timing service has no player accounts or flight database. Manual flight and installed worlds do not submit routes.</p>
     <h2>What stays on your device</h2>
-    <p>We do not send saves, private world names, prompt text, search terms, voice input or personal identifiers to the gameplay dataset. It has no player profiles or persistent IDs. Only built-in Solar System destinations are named in flight reports.</p>
-    <p>Cloudflare processes normal network information such as IP addresses to serve and protect the site. Turning off analytics stops optional measurements. Hosting and security traffic statistics still apply.</p>
-    <a href="/">Return to Interastra</a>
+    <p>Saves and settings stay in your browser, and on the Balance Hub your progress is also saved to your Balance account.</p>
+
+    <a href="../index.html">Return to Interastra</a>
   </main>
-  <script type="module" src="/src/privacy.ts"></script>
+  <script type="module" src="../src/balance-hub-privacy.ts"></script>
 </body>
 </html>

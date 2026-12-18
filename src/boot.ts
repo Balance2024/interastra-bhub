@@ -34,7 +34,7 @@ worlds.onclick=()=>void library()
 // same WebGL2 context. A failed start must never overwrite a saved journey.
 async function start(){
   // Bookmarks to the old gallery must not take control from a flying tab.
-  if(!location.search&&(location.pathname==='/'||location.pathname==='/index.html')){
+  if(!location.search&&(((globalThis as any).__bhHome?Boolean((globalThis as any).__bhHome()):(location.pathname==='/'||location.pathname==='/index.html')))){
     if(location.hash==='#worlds')return location.replace('/creator/#worlds')
     if(location.hash==='#create')return location.replace('/creator/')
   }

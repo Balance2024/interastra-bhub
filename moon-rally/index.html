@@ -1,12 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../balance-hub-paths.js"></script>
+  <script src="/sdk/balance-sdk-v1.js"></script>
+  <script src="../balance-hub-bridge.js"></script>
+
   <meta charset="utf-8">
   <title>Moon Rally · Interastra</title>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#06090f">
-  <link rel="icon" href="/insignia.svg">
-  <link rel="stylesheet" href="/src/rally/rally.css">
+  <link rel="icon" href="../insignia.svg">
+  <link rel="stylesheet" href="../src/rally/rally.css">
 </head>
 <body data-state="checking">
   <svg class="symbols" aria-hidden="true"><defs>
@@ -68,7 +72,7 @@
     <div id="actions">
       <button id="start" class="primary" disabled><svg><use href="#play"/></svg><span>Loading…</span></button>
       <a id="longJump" href="?moonshot" hidden><svg viewBox="0 0 24 24"><path d="M2 17l6-1 7-8 7-3-3 7-8 6-1 4M10 13l-1-4 4-1M2 22l4-3M2 13l4-2"/></svg>Long jump</a>
-      <a id="toRally" href="./" hidden><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>Moon Rally</a>
+      <a id="toRally" href="index.html" hidden><svg viewBox="0 0 24 24"><path d="M10 5l-7 7 7 7M3 12h18"/></svg>Moon Rally</a>
       <button id="trial" title="Solo time trial (I)" disabled><svg><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 3v5l3 2m3-8 2-2"/></svg>Time trial</button>
       <button id="quick" title="Straight jump (J)" disabled><svg><path d="M2 16h5l5-6h3m3 0h.01M21 12h.01M23 15h.01"/></svg><span id="quickText">Straight jump</span></button>
       <button id="watch" title="Replay jump (P)" hidden><svg><use href="#play"/></svg>Replay</button>
@@ -140,6 +144,6 @@
     </div>
   </div>
   <div class="sr" aria-live="polite" id="live"></div>
-  <script type="module" src="/src/rally/entry.ts"></script>
+  <script type="module" src="../src/rally/balance-hub-entry.ts"></script>
 </body>
 </html>

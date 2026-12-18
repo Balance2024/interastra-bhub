@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script src="../balance-hub-paths.js"></script>
+  <script src="/sdk/balance-sdk-v1.js"></script>
+  <script src="../balance-hub-bridge.js"></script>
+
   <meta charset="utf-8">
   <title>Saturn Run · Interastra</title>
   <meta name="description" content="Pilot Meridian through a shifting field of ring ice. A daily flight challenge in Interastra.">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#060b13">
-  <link rel="icon" href="/insignia.svg">
-  <link rel="stylesheet" href="/src/run/run.css">
+  <link rel="icon" href="../insignia.svg">
+  <link rel="stylesheet" href="../src/run/run.css">
 </head>
 <body data-state="loading">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -29,7 +33,7 @@
   <canvas id="flight" aria-label="Meridian in Saturn’s rings"></canvas>
   <div id="wash"></div>
   <header>
-    <a class="brand" href="/" aria-label="Interastra home">
+    <a class="brand" href="../index.html" aria-label="Interastra home">
       <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="17" stroke-width="2.4"/><ellipse cx="32" cy="32" rx="29" ry="6" stroke="#ff9947" stroke-width="2.4" transform="rotate(-31 32 32)"/><circle cx="50" cy="16" r="3.1" fill="#ff9947" stroke="none"/></svg>
       Interastra
     </a>
@@ -103,6 +107,6 @@
     <button id="reload" class="primary">Reload</button>
   </aside>
   <div class="sr" id="announce" aria-live="polite"></div>
-  <script type="module" src="/src/run/main.ts"></script>
+  <script type="module" src="../src/run/balance-hub-main.ts"></script>
 </body>
 </html>

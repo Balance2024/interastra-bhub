@@ -1,3 +1,4 @@
+import './balance-hub-worker-paths.ts'
 // Blue Marble tiles are stored north to south, including a 12-pixel
 // overlap. Decode entirely on this worker and transfer the RGBA buffer.
 const side=1104
